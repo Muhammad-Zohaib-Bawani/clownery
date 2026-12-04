@@ -1,11 +1,12 @@
-// Swap provider to "postgresql" and DATABASE_URL to a Postgres URL to move off SQLite.
+// Postgres (Supabase). DATABASE_URL = pooled connection (app), DIRECT_URL = direct connection (prisma db push).
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "sqlite"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 model Product {

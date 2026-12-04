@@ -1,19 +1,23 @@
 # Clownery
 
-Pakistani streetwear store: monochrome, editorial, one red accent for sale. Next.js 16 (App Router), TypeScript, Tailwind CSS 4, Prisma 6 + SQLite. Cash on Delivery only. No paid services.
+Pakistani streetwear store: monochrome, editorial, one red accent for sale. Next.js 16 (App Router), TypeScript, Tailwind CSS 4, Prisma 6 + Postgres (Supabase). Cash on Delivery only. No paid services.
 
 ## Setup
+
+1. Create a free project at supabase.com. Open **Connect > ORMs > Prisma** and copy both connection strings.
+2. Copy `.env.example` to `.env` and paste them into `DATABASE_URL` (pooled, port 6543) and `DIRECT_URL` (direct, port 5432).
+3. Run:
 
 ```bash
 npm install
 npm run dev        # http://localhost:3000
 ```
 
-`npm run dev` creates the SQLite database (`prisma/dev.db`), applies the schema and seeds 29 products and 4 articles. The seed only inserts products that are missing (by slug), so admin edits are kept across restarts.
+`npm run dev` creates the tables in Supabase and seeds 29 products and 4 articles. The seed only inserts products that are missing (by slug), so admin edits are kept across restarts.
 
 Production: `npm run build && npm start`.
 
-Reset all data: stop the server, delete `prisma/dev.db`, run `npm run dev` again.
+Reset all data: `npx prisma db push --force-reset`, then `npm run dev`.
 
 Tests: `npm test` (pricing check).
 
@@ -21,7 +25,8 @@ Tests: `npm test` (pricing check).
 
 | Variable | Purpose | Default |
 | --- | --- | --- |
-| `DATABASE_URL` | Prisma connection string | `file:./dev.db` |
+| `DATABASE_URL` | Supabase pooled connection (port 6543, `?pgbouncer=true&connection_limit=1`) | none |
+| `DIRECT_URL` | Supabase direct connection (port 5432), used to create tables | none |
 | `ADMIN_PASSWORD` | Password for `/admin` | `clown-admin` (**change before deploying**) |
 | `NEXT_PUBLIC_SITE_URL` | Absolute URL for sitemap, canonical, Open Graph and JSON-LD | `http://localhost:3000` |
 
@@ -55,9 +60,11 @@ Go to `/admin` and log in with `ADMIN_PASSWORD`.
 
 Placeholders live in `public/images/` (products are 3:4 portrait, 900×1200; hero and banners are wide). Image 1 is the main shot, image 2 shows on hover. To replace one, overwrite the file with the same name, or upload new files to `public/images/products/` and list their paths (one per line) in the product's **Images** field in admin. Full `https://` URLs also work. Any format the browser supports is fine (JPG, PNG, WebP, SVG).
 
-### Moving to Postgres
+## Deploy on Vercel
 
-In `prisma/schema.prisma` set `provider = "postgresql"`, point `DATABASE_URL` at your database, and run `npm run dev`.
+1. Import the GitHub repo in Vercel.
+2. Add the environment variables `DATABASE_URL`, `DIRECT_URL`, `ADMIN_PASSWORD` (strong, new) and `NEXT_PUBLIC_SITE_URL` (your live URL).
+3. Deploy. The build creates the tables and seeds the data if missing.
 
 ## How it works
 

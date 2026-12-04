@@ -37,7 +37,7 @@ export default async function Shop({ searchParams }: { searchParams: Promise<SP>
   const where: Prisma.ProductWhereInput = {
     ...(category && { category }),
     ...(sale && { compareAtPrice: { not: null } }),
-    ...(q && { OR: [{ name: { contains: q } }, { description: { contains: q } }] }),
+    ...(q && { OR: [{ name: { contains: q, mode: "insensitive" } }, { description: { contains: q, mode: "insensitive" } }] }),
   };
   const [total, products] = await Promise.all([
     db.product.count({ where }),
