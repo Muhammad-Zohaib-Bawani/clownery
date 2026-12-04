@@ -50,3 +50,24 @@ export const FacebookIcon = ({ className }: P) => (
 export const WhatsAppIcon = ({ className }: P) => (
   <svg {...base(className)}><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19l-4 1Z" /><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 .8a4 4 0 0 1-1.8-1.8l.8-1-1-2L9 9.5Z" /></svg>
 );
+export const HomeIcon = ({ className }: P) => (
+  <svg {...base(className)}><path d="M4 11 12 4l8 7v9H4v-9Z" /><path d="M10 20v-5h4v5" /></svg>
+);
+export const BoxIcon = ({ className }: P) => (
+  <svg {...base(className)}><path d="M4 7.5 12 4l8 3.5v9L12 20l-8-3.5v-9Z" /><path d="M4 7.5 12 11l8-3.5M12 11v9" /></svg>
+);
+export const TagIcon = ({ className }: P) => (
+  <svg {...base(className)}><path d="M3 12V4h8l10 10-8 8L3 12Z" /><circle cx="7.5" cy="8.5" r="1.5" /></svg>
+);
+export const DocIcon = ({ className }: P) => (
+  <svg {...base(className)}><path d="M6 3h9l4 4v14H6V3Z" /><path d="M14 3v5h5M9 13h7M9 17h5" /></svg>
+);
+export const ExternalIcon = ({ className }: P) => (
+  <svg {...base(className)}><path d="M14 4h6v6M20 4l-9 9" /><path d="M18 14v6H4V6h6" /></svg>
+);
+export const LogoutIcon = ({ className }: P) => (
+  <svg {...base(className)}><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10" /></svg>
+);
+export const PlusIcon = ({ className }: P) => (
+  <svg {...base(className)}><path d="M12 5v14M5 12h14" /></svg>
+);

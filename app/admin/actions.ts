@@ -17,7 +17,7 @@ export async function login(_prev: FormState, form: FormData): Promise<FormState
     await new Promise((r) => setTimeout(r, 800)); // ponytail: slows brute force; add real rate limiting if exposed publicly
     return { message: "Wrong password." };
   }
-  redirect("/admin/orders");
+  redirect("/admin");
 }
 
 export async function logout() {

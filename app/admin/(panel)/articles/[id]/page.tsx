@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/admin-ui";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/admin";
@@ -8,9 +9,9 @@ export default async function EditArticle({ params }: { params: Promise<{ id: st
   const article = await db.article.findUnique({ where: { id: (await params).id } });
   if (!article) notFound();
   return (
-    <div>
-      <h1 className="h-section mb-6">Edit article</h1>
+    <>
+      <PageHeader title={`Edit ${article.title}`} back={{ href: "/admin/articles", label: "Journal" }} />
       <ArticleForm article={article} />
-    </div>
+    </>
   );
 }

@@ -9,6 +9,7 @@ import { CartProvider } from "@/components/cart";
 import { Footer } from "@/components/chrome";
 import { Header } from "@/components/header";
 import { RevealObserver } from "@/components/reveal";
+import { StoreOnly } from "@/components/store-only";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
@@ -28,11 +29,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           Skip to content
         </a>
         <CartProvider>
-          <Header />
+          <StoreOnly><Header /></StoreOnly>
           <main id="main" className="min-h-[60vh]">
             {children}
           </main>
-          <Footer />
+          <StoreOnly><Footer /></StoreOnly>
         </CartProvider>
         <RevealObserver />
       </body>

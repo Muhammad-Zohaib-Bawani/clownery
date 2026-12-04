@@ -7,9 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { CATEGORIES, SALE, SITE, waLink } from "@/lib/config";
 import logo from "@/public/images/brand/logo.png";
 import { useCart } from "./cart";
-import { BagIcon, ChevronDown } from "./icons";
-
-
+import { BagIcon, ChevronDown, CloseIcon, SearchIcon, UserIcon } from "./icons";
 export function Logo({ className = "", priority = false }: { className?: string; priority?: boolean }) {
   return <Image src={logo} alt={SITE.name} priority={priority} className={`h-auto ${className}`} sizes="(min-width: 1024px) 330px, 160px" />;
 }
@@ -18,11 +16,19 @@ export function Header() {
   const pathname = usePathname();
   const { count, ready, setOpen: openCart } = useCart();
   const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => setOpen(false), [pathname]);
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    setOpen(false);
+    setSearch(false);
+  }, [pathname]);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      setSearch(false);
+    };
     const onClick = (e: MouseEvent) => menuRef.current && !menuRef.current.contains(e.target as Node) && setOpen(false);
     window.addEventListener("keydown", onKey);
     window.addEventListener("click", onClick);
@@ -32,15 +38,16 @@ export function Header() {
     };
   }, []);
 
+  const icon = "inline-flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-full text-ink transition-colors hover:bg-white/25";
   const link = "text-xs uppercase tracking-[0.02em] text-ink underline-offset-4 hover:underline sm:text-base";
 
   return (
     <header className="sticky top-0 z-40 bg-brand-gradient">
-      <div className="mx-auto grid h-(--header-h) max-w-[1280px] grid-cols-[1fr_auto_1fr] items-center gap-3 px-4 sm:h-[117px] sm:px-[54px]">
+      <div className="mx-auto grid h-(--header-h) max-w-[1280px] grid-cols-[auto_1fr_auto] items-center gap-2 sm:grid-cols-[1fr_auto_1fr] sm:gap-3 px-4 sm:h-[117px] sm:px-[54px]">
         {/* Left: collections menu */}
         <div ref={menuRef} className="relative">
           <button type="button" className={`${link} inline-flex items-center gap-1`} aria-expanded={open} aria-controls="collections-menu" onClick={() => setOpen((v) => !v)}>
-            Collections <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
+            <span className="sm:hidden">Shop</span><span className="hidden sm:inline">Collections</span> <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
           </button>
           <ul id="collections-menu" hidden={!open} className="absolute left-0 top-full mt-3 w-64 rounded-2xl bg-paper p-2 shadow-[0_12px_40px_rgba(23,18,53,0.18)]">
             <li><Link href="/shop" className="block rounded-xl px-4 py-2.5 text-sm font-semibold hover:bg-bone">Shop all</Link></li>
@@ -53,23 +60,37 @@ export function Header() {
           </ul>
         </div>
 
-        <Link href="/" aria-label={`${SITE.name} home`} className="rounded-sm">
-          <Logo priority className="w-[132px] sm:w-[240px] lg:w-[330px]" />
+        <Link href="/" aria-label={`${SITE.name} home`} className="justify-self-center rounded-sm">
+          <Logo priority className="w-[112px] sm:w-[200px] lg:w-[330px]" />
         </Link>
 
         {/* Right: contact, WhatsApp, cart */}
-        <div className="flex items-center justify-end gap-2 sm:gap-5">
-          <Link href="/contact" className={`${link} hidden md:inline`}>Contact us</Link>
+        <div className="flex items-center justify-end gap-1 sm:gap-4">
+          <Link href="/contact" className={`${link} hidden xl:inline`}>Contact us</Link>
+          <button type="button" className={icon} onClick={() => setSearch((v) => !v)} aria-label="Search products" aria-expanded={search} aria-controls="site-search">
+            {search ? <CloseIcon className="h-6 w-6" /> : <SearchIcon className="h-6 w-6" />}
+          </button>
+          <Link href="/account" className={`${icon} max-md:hidden`} aria-label="Track your order">
+            <UserIcon className="h-6 w-6" />
+          </Link>
           <a href={waLink()} target="_blank" rel="noopener" aria-label="Chat on WhatsApp" className="shrink-0 rounded-full">
-            <img src="/images/brand/whatsapp.svg" alt="" className="h-9 w-9 sm:h-[52px] sm:w-[55px]" />
+            <img src="/images/brand/whatsapp.svg" alt="" className="h-8 w-8 sm:h-11 sm:w-11 lg:h-[52px] lg:w-[55px]" />
           </a>
-          <button type="button" className="relative inline-flex h-10 w-10 items-center justify-center rounded-full text-ink hover:bg-white/20" onClick={() => openCart(true)} aria-label={`Open cart, ${ready ? count : 0} items`}>
+          <button type="button" className={`${icon} relative`} onClick={() => openCart(true)} aria-label={`Open cart, ${ready ? count : 0} items`}>
             <BagIcon className="h-6 w-6" />
             {ready && count > 0 && (
               <span className="absolute right-0 top-0 flex h-4 min-w-4 items-center justify-center rounded-full bg-ink px-1 text-[10px] font-semibold text-white">{count}</span>
             )}
           </button>
         </div>
+      </div>
+
+      <div id="site-search" hidden={!search} className="border-t border-white/30">
+        <form action="/shop" role="search" className="mx-auto flex max-w-[1280px] items-center gap-3 px-4 py-4 sm:px-[54px]">
+          <label htmlFor="site-q" className="sr-only">Search products</label>
+          <input id="site-q" name="q" type="search" placeholder="Search tees, hoodies, slogans…" maxLength={100} autoFocus={search} className="input h-11 rounded-full border-white bg-white" />
+          <button className="h-11 shrink-0 rounded-full bg-ink px-6 text-sm font-semibold text-white hover:bg-black">Search</button>
+        </form>
       </div>
     </header>
   );

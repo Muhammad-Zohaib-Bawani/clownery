@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/admin-ui";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/admin";
@@ -8,9 +9,9 @@ export default async function EditProduct({ params }: { params: Promise<{ id: st
   const product = await db.product.findUnique({ where: { id: (await params).id } });
   if (!product) notFound();
   return (
-    <div>
-      <h1 className="h-section mb-6">Edit {product.name}</h1>
+    <>
+      <PageHeader title={`Edit ${product.name}`} back={{ href: "/admin/products", label: "Products" }} />
       <ProductForm product={product} />
-    </div>
+    </>
   );
 }
