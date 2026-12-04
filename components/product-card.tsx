@@ -25,45 +25,28 @@ export function Swatches({ colors }: { colors: CardProduct["colors"] }) {
 
 export function ProductCard({ p, priority = false }: { p: CardProduct; priority?: boolean }) {
   const [a, b] = p.images;
+  const img = "h-full w-full object-contain transition-[opacity,transform] duration-300 ease-(--ease-soft) group-hover:scale-[1.04]";
   return (
-    <Link href={`/product/${p.slug}`} className="group block rounded-card">
-      <div className="relative aspect-[3/4] overflow-hidden rounded-card bg-bone">
-        <img
-          src={a}
-          alt={p.name}
-          loading={priority ? "eager" : "lazy"}
-          decoding="async"
-          className="h-full w-full object-cover transition-transform duration-400 ease-(--ease-soft) group-hover:scale-[1.04]"
-        />
-        {b && (
-          <img
-            src={b}
-            alt=""
-            loading="lazy"
-            decoding="async"
-            className="absolute inset-0 h-full w-full object-cover opacity-0 transition-[opacity,transform] duration-400 ease-(--ease-soft) group-hover:scale-[1.04] group-hover:opacity-100"
-          />
-        )}
-        {p.compareAtPrice && (
-          <span className="absolute left-3 top-3 rounded-full bg-white px-3 py-1 text-xs font-medium text-sale">Sale</span>
-        )}
+    <Link href={`/product/${p.slug}`} className="group flex h-full flex-col rounded-card bg-card px-4 pb-5 pt-4 text-navy transition-shadow duration-300 hover:shadow-[0_12px_32px_rgba(64,87,147,0.25)] sm:px-[25px] sm:pt-[21px]">
+      <div className="relative aspect-square">
+        <img src={a} alt={p.name} loading={priority ? "eager" : "lazy"} decoding="async" className={`${img} ${b ? "group-hover:opacity-0" : ""}`} />
+        {b && <img src={b} alt="" loading="lazy" decoding="async" className={`absolute inset-0 opacity-0 group-hover:opacity-100 ${img}`} />}
+        {p.compareAtPrice && <span className="absolute left-0 top-0 rounded-full bg-white px-3 py-1 text-xs font-semibold text-sale">Sale</span>}
       </div>
-      <div className="mt-3 flex items-start justify-between gap-3 text-[13px] sm:text-sm">
-        <h3 className="tracking-[-0.011em] group-hover:underline group-hover:underline-offset-4">{p.name}</h3>
-        <Price price={p.price} compareAtPrice={p.compareAtPrice} className="shrink-0 text-right" />
-      </div>
-      <div className="mt-2">
+      <h3 className="mt-4 font-card text-base font-medium leading-[1.13] sm:text-xl">{p.name}</h3>
+      <Price price={p.price} compareAtPrice={p.compareAtPrice} className="mt-auto pt-3 font-card text-lg font-black leading-[0.9] sm:pt-[18px] sm:text-[28px] [&_s]:block [&_s]:pt-1 [&_s]:text-sm [&_s]:font-medium" />
+      <div className="mt-3">
         <Swatches colors={p.colors} />
       </div>
     </Link>
   );
 }
 
-export function ProductGrid({ products }: { products: CardProduct[] }) {
+export function ProductGrid({ products, priority = false }: { products: CardProduct[]; priority?: boolean }) {
   return (
-    <ul className="grid grid-cols-2 gap-x-3 gap-y-8 sm:gap-x-6 lg:grid-cols-4">
+    <ul className="grid grid-cols-2 gap-3 sm:gap-[15px] lg:grid-cols-4">
       {products.map((p) => (
-        <li key={p.id}><ProductCard p={p} /></li>
+        <li key={p.id}><ProductCard p={p} priority={priority} /></li>
       ))}
     </ul>
   );

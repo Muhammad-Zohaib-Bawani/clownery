@@ -6,6 +6,9 @@ import { PrismaClient } from "@prisma/client";
 const db = new PrismaClient();
 
 const img = (slug) => [1, 2, 3].map((n) => `/images/products/${slug}-${n}.svg`).join("\n");
+// Tees use the real product photos from the Figma design.
+const TEE_IMAGES = { "honk-tee": ["white", "black"], "big-top-tee": ["black", "white"], "juggler-tee": ["white", "black"] };
+const imagesFor = (slug) => (TEE_IMAGES[slug] ? TEE_IMAGES[slug].map((c) => `/images/brand/${c}-tee.png`).join("\n") : img(slug));
 const APPAREL = "S,M,L,XL";
 
 // Swatch palette (product colours, not UI colours).
@@ -140,7 +143,7 @@ async function main() {
     const existing = await db.product.findUnique({ where: { slug } });
     if (!existing) {
       await db.product.create({
-        data: { slug, name, category, price, compareAtPrice, featured, sizes, description, details, colors, images: img(slug), createdAt: new Date(now - (products.length - i) * 3600000) },
+        data: { slug, name, category, price, compareAtPrice, featured, sizes, description, details, colors, images: imagesFor(slug), createdAt: new Date(now - (products.length - i) * 3600000) },
       });
       added++;
     } else if (!existing.colors && colors) {

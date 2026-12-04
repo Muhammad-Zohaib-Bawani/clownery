@@ -1,6 +1,6 @@
 # Clownery
 
-Pakistani streetwear store: monochrome, editorial, one red accent for sale. Next.js 16 (App Router), TypeScript, Tailwind CSS 4, Prisma 6 + Postgres (Supabase). Cash on Delivery only. No paid services.
+Sarcastic merch and streetwear store. Blue gradient theme and animal mascots, built from the Figma home page design. Next.js 16 (App Router), TypeScript, Tailwind CSS 4, Prisma 6 + Postgres (Supabase). Cash on Delivery only. No paid services.
 
 ## Setup
 
@@ -43,16 +43,18 @@ Go to `/admin` and log in with `ADMIN_PASSWORD`.
 | What | Where |
 | --- | --- |
 | Brand name, contact details, WhatsApp, socials | `lib/config.ts` → `SITE` |
-| Rotating announcement messages | `lib/config.ts` → `SITE.announcements` |
-| Red sale link (the only accent colour) | `lib/config.ts` → `SALE` (`enabled: false` hides it) |
+| Customer reviews on the home page (real reviews only) | `lib/config.ts` → `REVIEWS` |
+| Sale link in the Collections menu | `lib/config.ts` → `SALE` (`enabled: false` hides it) |
 | Currency symbol / code / decimals | `lib/config.ts` → `CURRENCY` (prices are stored as whole units) |
 | Free shipping threshold, shipping fee | `lib/config.ts` → `FREE_SHIPPING_THRESHOLD`, `SHIPPING_FEE` |
 | Categories | `lib/config.ts` → `CATEGORIES` (card image: `public/images/categories/<slug>.svg`) |
-| Home page copy, hero, banners, which tabs show | top of `app/page.tsx` (`HERO`, `CATEGORY_CARDS`, `BANNERS`, `ARRIVAL_TABS`) |
+| Home page headline, CTA, section titles, mascot positions | top of `app/page.tsx` (`HERO`, `SECTIONS`, `CHARACTERS`) |
+| Top Selling section | mark products **Featured** in admin (topped up with newest) |
 | Promo codes | `lib/promos.ts` (server only, never sent to the browser) |
 | Products, sale prices, colour swatches | Admin panel (Compare-at price, Colour swatches `Name:#hex`), or `prisma/seed.mjs` |
-| Colours, radius, fonts, buttons, chips | `app/globals.css` → `@theme` tokens and `@layer components` |
-| Fonts | Inter (UI) and Anton (logo only), self-hosted via `@fontsource`, imported in `app/layout.tsx` |
+| Colours (blue gradient, card blue), radius, fonts, buttons | `app/globals.css` → `@theme` tokens, `--brand-gradient`, `@layer components` |
+| Fonts | Montserrat (UI), Urbanist (product cards), Unbounded (headlines, free stand-in for Akira Expanded), self-hosted via `@fontsource`, imported in `app/layout.tsx` |
+| Logo, mascots, tee photos, footer icons | `public/images/brand/` (overwrite with same names) |
 | Default share image | `app/opengraph-image.tsx` (or drop in `app/opengraph-image.png`) |
 | Favicon | `app/icon.svg` |
 

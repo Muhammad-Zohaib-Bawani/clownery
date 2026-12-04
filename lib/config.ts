@@ -9,8 +9,6 @@ export const SITE = {
   phone: "+92 300 0000000",
   whatsapp: "923000000000", // digits only, used for wa.me links
   address: "Lahore, Pakistan",
-  // Rotating messages in the top bar.
-  announcements: ["FW-26 live now", "Free delivery over Rs.5,000", "Cash on Delivery nationwide", "Easy 7-day exchanges"],
   social: {
     instagram: "https://instagram.com/",
     tiktok: "https://tiktok.com/",
@@ -52,3 +50,15 @@ export function formatPrice(amount: number) {
     maximumFractionDigits: CURRENCY.decimals,
   })}`;
 }
+
+// Customer reviews on the home page. Paste REAL reviews only (e.g. copied from your Google Business profile).
+// While `items` is empty the section shows a "Write a review" prompt instead of cards.
+export const REVIEWS: {
+  writeUrl: string; // e.g. your Google "Write a review" link. Empty = WhatsApp.
+  items: { name: string; role?: string; rating: 1 | 2 | 3 | 4 | 5; text: string }[];
+} = {
+  writeUrl: "",
+  items: [],
+};
+
+export const waLink = (text?: string) => `https://wa.me/${SITE.whatsapp}${text ? `?text=${encodeURIComponent(text)}` : ""}`;

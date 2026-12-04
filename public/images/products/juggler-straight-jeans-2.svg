@@ -1,6 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1200" width="900" height="1200" role="img" aria-label="Juggler Straight Jeans">
 <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e4e1db"/><stop offset="1" stop-color="#cecbc5"/></linearGradient></defs>
-<rect width="900" height="1200" fill="url(#g)"/>
 <g transform="translate(0 0) scale(1)">
   <rect x="345" y="790" width="100" height="420" rx="40" fill="#2c3a55"/>
   <rect x="455" y="790" width="100" height="420" rx="40" fill="#22304b"/>
