@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
-import { CATEGORIES, CURRENCY, SITE, formatPrice } from "@/lib/config";
+import { CATEGORIES, CURRENCY, FREE_SHIPPING_THRESHOLD, SHIPPING_FEE, SITE, formatPrice } from "@/lib/config";
 import { cardView, db, productView } from "@/lib/db";
-import { ProductGrid } from "@/components/product-card";
+import { ProductGrid, discount } from "@/components/product-card";
 import { BuyBox, Gallery } from "@/components/product-client";
 
 type Params = { params: Promise<{ slug: string }> };
@@ -50,45 +50,96 @@ export default async function ProductPage({ params }: Params) {
     },
   };
 
+  const off = discount(p.price, p.compareAtPrice);
+  const perks = [
+    ["Cash on Delivery", "Pay when it arrives"],
+    ["2–5 day delivery", `Free over ${formatPrice(FREE_SHIPPING_THRESHOLD)}`],
+    ["7-day exchange", "Wrong size? Swap it"],
+  ];
+
   return (
-    <div className="container-x py-8 sm:py-12">
+    <div className="mx-auto max-w-[1280px] px-4 pb-6 pt-6 sm:px-[45px] sm:pt-10">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
-      <nav aria-label="Breadcrumb" className="mb-6 text-sm font-medium tracking-tight">
-        <Link href="/shop" className="hover:underline">Shop</Link>
-        {cat && <> / <Link href={`/shop?category=${cat.slug}`} className="hover:underline">{cat.name}</Link></>}
+      <nav aria-label="Breadcrumb" className="mb-5 text-xs font-medium text-muted sm:mb-8">
+        <Link href="/" className="hover:text-ink">Home</Link> <span aria-hidden>/</span>{" "}
+        <Link href="/shop" className="hover:text-ink">Shop</Link>
+        {cat && <> <span aria-hidden>/</span> <Link href={`/shop?category=${cat.slug}`} className="hover:text-ink">{cat.name}</Link></>}
       </nav>
 
-      <div className="grid gap-10 md:grid-cols-2 lg:gap-16">
-        <Gallery images={p.images} name={p.name} />
-        <div>
-          <h1 className="text-4xl font-normal leading-none tracking-tight sm:text-6xl">{p.name}</h1>
-          <p className="mt-4 text-2xl font-medium">{formatPrice(p.price)}</p>
-          <p className="mt-1 text-sm text-neutral-600">Cash on Delivery. Easy 7-day exchange.</p>
-          <p className="mt-6 text-lg leading-relaxed text-neutral-800">{p.description}</p>
-          <div className="mt-8">
+      <div className="grid gap-8 lg:grid-cols-[1.15fr_1fr] lg:gap-14">
+        <Gallery images={p.images} name={p.name} badge={off ? `−${off}%` : undefined} />
+
+        <div className="lg:py-2">
+          {cat && <p className="text-xs font-semibold uppercase tracking-[0.08em] text-brand-dark">{cat.name}</p>}
+          <h1 className="mt-2 font-display text-[28px] font-extrabold uppercase leading-[0.95] tracking-[-0.02em] text-ink sm:text-[40px]">{p.name}</h1>
+
+          <div className="mt-5 flex flex-wrap items-center gap-3">
+            <p className={`font-card text-3xl font-black leading-none sm:text-4xl ${off ? "text-sale" : "text-navy"}`}>
+              {off > 0 && <span className="sr-only">Sale price </span>}{formatPrice(p.price)}
+            </p>
+            {off > 0 && (
+              <>
+                <s className="text-lg font-medium text-muted"><span className="sr-only">Original price </span>{formatPrice(p.compareAtPrice!)}</s>
+                <span className="rounded-full bg-red-50 px-2.5 py-1 text-xs font-bold text-sale">Save {formatPrice(p.compareAtPrice! - p.price)}</span>
+              </>
+            )}
+          </div>
+          <p className="mt-2 text-xs text-muted">Price includes tax. Shipping calculated at checkout.</p>
+
+          <p className="mt-6 text-[15px] leading-relaxed text-ink/80">{p.description}</p>
+
+          {p.colors.length > 0 && (
+            <p className="mt-5 flex items-center gap-2 text-sm text-muted">
+              <span className="font-semibold text-ink">Colours:</span>
+              {p.colors.map((c) => (
+                <span key={c.name} className="inline-flex items-center gap-1.5">
+                  <span className="h-4 w-4 rounded-full ring-1 ring-black/15" style={{ backgroundColor: c.hex }} aria-hidden /> {c.name}
+                </span>
+              ))}
+            </p>
+          )}
+
+          <div className="mt-7">
             <BuyBox product={{ id: p.id, slug: p.slug, name: p.name, price: p.price, image: p.images[0] ?? "", sizes: p.sizes }} />
           </div>
-          {p.details.length > 0 && (
-            <details className="mt-8 border-y-[3px] border-black" open>
-              <summary className="cursor-pointer py-4 font-normal tracking-tight">Details</summary>
-              <ul className="list-inside list-disc space-y-1 pb-4 text-neutral-800">
-                {p.details.map((d) => <li key={d}>{d}</li>)}
-              </ul>
+
+          <ul className="mt-6 grid grid-cols-3 gap-2">
+            {perks.map(([t, d]) => (
+              <li key={t} className="soft px-3 py-3 text-center">
+                <p className="text-xs font-semibold text-ink sm:text-[13px]">{t}</p>
+                <p className="mt-0.5 text-[11px] leading-snug text-muted">{d}</p>
+              </li>
+            ))}
+          </ul>
+
+          <div className="mt-6 divide-y divide-line border-y border-line">
+            {p.details.length > 0 && (
+              <details className="disclosure" open>
+                <summary>Product details</summary>
+                <ul className="space-y-2 pb-5 text-sm text-ink/80">
+                  {p.details.map((d) => (
+                    <li key={d} className="flex gap-2.5"><span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-brand" aria-hidden />{d}</li>
+                  ))}
+                </ul>
+              </details>
+            )}
+            <details className="disclosure">
+              <summary>Delivery &amp; exchanges</summary>
+              <div className="space-y-2 pb-5 text-sm leading-relaxed text-ink/80">
+                <p>Delivered nationwide in 2 to 5 working days. Pay in cash when it arrives. Delivery is free on orders over {formatPrice(FREE_SHIPPING_THRESHOLD)}, otherwise {formatPrice(SHIPPING_FEE)}.</p>
+                <p>Exchange any unworn item within 7 days. <Link href="/shipping-returns" className="font-medium text-brand-dark underline underline-offset-4">Read the full policy</Link>.</p>
+              </div>
             </details>
-          )}
-          <details className="border-b-[3px] border-black">
-            <summary className="cursor-pointer py-4 font-normal tracking-tight">Delivery &amp; exchanges</summary>
-            <p className="pb-4 text-neutral-800">
-              Delivered in 2 to 5 working days. Pay in cash on delivery. Exchange any unworn item within 7 days.{" "}
-              <Link href="/shipping-returns" className="underline">Read the full policy</Link>.
-            </p>
-          </details>
+          </div>
         </div>
       </div>
 
       {related.length > 0 && (
-        <section className="mt-20">
-          <h2 className="h-section mb-8">You might also like</h2>
+        <section className="mt-16 sm:mt-24" aria-labelledby="related-h">
+          <div className="mb-8 flex items-end justify-between gap-4 sm:mb-12">
+            <h2 id="related-h" className="h-section text-ink">You might also like</h2>
+            {cat && <Link href={`/shop?category=${cat.slug}`} className="text-sm font-semibold text-brand-dark underline-offset-4 hover:underline">View all</Link>}
+          </div>
           <ProductGrid products={related.map(cardView)} />
         </section>
       )}

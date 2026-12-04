@@ -23,20 +23,36 @@ export function Swatches({ colors }: { colors: CardProduct["colors"] }) {
   );
 }
 
+export const discount = (price: number, compareAt: number | null) => (compareAt && compareAt > price ? Math.round((1 - price / compareAt) * 100) : 0);
+
 export function ProductCard({ p, priority = false }: { p: CardProduct; priority?: boolean }) {
   const [a, b] = p.images;
-  const img = "h-full w-full object-contain transition-[opacity,transform] duration-300 ease-(--ease-soft) group-hover:scale-[1.04]";
+  const off = discount(p.price, p.compareAtPrice);
+  const img = "h-full w-full object-contain transition-[opacity,transform] duration-500 ease-(--ease-soft) group-hover:scale-[1.05]";
   return (
-    <Link href={`/product/${p.slug}`} className="group flex h-full flex-col rounded-card bg-card px-4 pb-5 pt-4 text-navy transition-shadow duration-300 hover:shadow-[0_12px_32px_rgba(64,87,147,0.25)] sm:px-[25px] sm:pt-[21px]">
-      <div className="relative aspect-square">
+    <Link
+      href={`/product/${p.slug}`}
+      className="group flex h-full flex-col rounded-card bg-card px-4 pb-5 pt-4 text-navy transition-[transform,box-shadow] duration-300 ease-(--ease-soft) hover:-translate-y-1 hover:shadow-[0_18px_40px_-12px_rgba(64,87,147,0.45)] sm:px-[25px] sm:pt-[21px]"
+    >
+      {/* Soft light behind the product so it lifts off the card. */}
+      <div className="relative aspect-square rounded-2xl bg-[radial-gradient(closest-side,rgba(255,255,255,0.85),rgba(255,255,255,0))]">
         <img src={a} alt={p.name} loading={priority ? "eager" : "lazy"} decoding="async" className={`${img} ${b ? "group-hover:opacity-0" : ""}`} />
         {b && <img src={b} alt="" loading="lazy" decoding="async" className={`absolute inset-0 opacity-0 group-hover:opacity-100 ${img}`} />}
-        {p.compareAtPrice && <span className="absolute left-0 top-0 rounded-full bg-white px-3 py-1 text-xs font-semibold text-sale">Sale</span>}
+        {off > 0 && (
+          <span className="absolute left-0 top-0 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-bold tracking-[0.02em] text-sale shadow-sm backdrop-blur">
+            −{off}%
+          </span>
+        )}
       </div>
-      <h3 className="mt-4 font-card text-base font-medium leading-[1.13] sm:text-xl">{p.name}</h3>
-      <Price price={p.price} compareAtPrice={p.compareAtPrice} className="mt-auto pt-3 font-card text-lg font-black leading-[0.9] sm:pt-[18px] sm:text-[28px] [&_s]:block [&_s]:pt-1 [&_s]:text-sm [&_s]:font-medium" />
-      <div className="mt-3">
+      <h3 className="mt-4 font-card text-[15px] font-medium leading-[1.15] sm:text-xl">{p.name}</h3>
+      <div className="mt-auto flex flex-wrap items-baseline gap-x-2 gap-y-1 pt-3 sm:pt-[18px]">
+        <Price price={p.price} compareAtPrice={p.compareAtPrice} className="font-card text-lg font-black leading-[0.9] sm:text-[28px] [&_s]:ml-1.5 [&_s]:align-middle [&_s]:text-xs [&_s]:font-semibold sm:[&_s]:text-sm" />
+      </div>
+      <div className="mt-3 flex items-center justify-between gap-2">
         <Swatches colors={p.colors} />
+        <span className="translate-x-1 text-xs font-semibold text-brand-dark opacity-0 transition-[opacity,transform] duration-300 group-hover:translate-x-0 group-hover:opacity-100" aria-hidden>
+          View →
+        </span>
       </div>
     </Link>
   );

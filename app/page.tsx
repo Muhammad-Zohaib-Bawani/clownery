@@ -1,5 +1,5 @@
+import Link from "next/link";
 import Image, { type StaticImageData } from "next/image";
-import { waLink } from "@/lib/config";
 import { cardView, db } from "@/lib/db";
 import { ProductGrid } from "@/components/product-card";
 import { Reviews } from "@/components/reviews";
@@ -14,7 +14,7 @@ const HERO = {
   emoji: "🤭",
   text: "The coolest sarcastic merch in town by the clownery family, Mazay kro jao!",
   cta: "Make your own tee",
-  ctaHref: waLink("Hi Clownery! I want to make my own tee."),
+  ctaHref: "/make-your-tee",
 };
 const SECTIONS = { top: "Top selling sarcasm 🔥", fresh: "New year collection" };
 // Category shown in both home sections. Set to null to show every category.
@@ -56,9 +56,9 @@ export default async function Home() {
               {HERO.title[1]} <span className="align-middle text-[0.62em]" aria-hidden>{HERO.emoji}</span>
             </h1>
             <p className="mx-auto mt-6 max-w-[384px] text-base leading-[1.5] text-black sm:mt-7 sm:text-lg">{HERO.text}</p>
-            <a href={HERO.ctaHref} target="_blank" rel="noopener" className="btn mt-6 h-[51px] min-w-[223px] whitespace-nowrap px-6 text-lg">
+            <Link href={HERO.ctaHref} className="btn mt-6 h-[51px] min-w-[223px] whitespace-nowrap px-6 text-lg">
               {HERO.cta}
-            </a>
+            </Link>
           </div>
 
           <div className="mt-8 flex h-[min(42vw,340px)] justify-center overflow-hidden lg:static lg:mt-0 lg:h-auto lg:overflow-visible">

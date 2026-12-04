@@ -1,27 +1,65 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { waLink } from "@/lib/config";
 import { QtyStepper, useCart } from "./cart";
+import { ChevronLeft, ChevronRight, WhatsAppIcon } from "./icons";
 
-export function Gallery({ images, name }: { images: string[]; name: string }) {
+export function Gallery({ images, name, badge }: { images: string[]; name: string; badge?: string }) {
   const [i, setI] = useState(0);
+  const touch = useRef<number | null>(null);
+  const n = images.length;
+  const go = (d: number) => setI((v) => (v + d + n) % n);
+
   return (
-    <div>
-      <div className="border-[3px] border-black bg-neutral-100">
-        <img src={images[i]} alt={`${name}, image ${i + 1} of ${images.length}`} className="aspect-square w-full object-cover" />
+    <div className="lg:sticky lg:top-[141px]">
+      <div
+        className="relative aspect-square overflow-hidden rounded-card bg-card"
+        onTouchStart={(e) => (touch.current = e.touches[0].clientX)}
+        onTouchEnd={(e) => {
+          if (touch.current === null || n < 2) return;
+          const dx = e.changedTouches[0].clientX - touch.current;
+          if (Math.abs(dx) > 40) go(dx < 0 ? 1 : -1);
+          touch.current = null;
+        }}
+      >
+        <div className="absolute inset-0 bg-[radial-gradient(closest-side,rgba(255,255,255,0.85),rgba(255,255,255,0))]" aria-hidden />
+        {/* All images stacked; the active one fades in. */}
+        {images.map((src, n2) => (
+          <img
+            key={src}
+            src={src}
+            alt={n2 === i ? `${name}, image ${i + 1} of ${n}` : ""}
+            aria-hidden={n2 !== i}
+            loading={n2 === 0 ? "eager" : "lazy"}
+            className={`absolute inset-0 h-full w-full object-contain p-[6%] transition-[opacity,transform] duration-500 ease-(--ease-soft) ${n2 === i ? "scale-100 opacity-100" : "scale-[0.98] opacity-0"}`}
+          />
+        ))}
+        {badge && <span className="absolute left-4 top-4 rounded-full bg-white/90 px-3 py-1.5 text-xs font-bold text-sale shadow-sm backdrop-blur">{badge}</span>}
+        {n > 1 && (
+          <>
+            <button type="button" onClick={() => go(-1)} aria-label="Previous image" className="glass absolute left-3 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-ink transition-transform hover:scale-105">
+              <ChevronLeft className="h-5 w-5" />
+            </button>
+            <button type="button" onClick={() => go(1)} aria-label="Next image" className="glass absolute right-3 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-ink transition-transform hover:scale-105">
+              <ChevronRight className="h-5 w-5" />
+            </button>
+            <p className="glass absolute bottom-3 right-3 rounded-full px-3 py-1 text-xs font-semibold text-ink" aria-hidden>{i + 1} / {n}</p>
+          </>
+        )}
       </div>
-      {images.length > 1 && (
-        <ul className="mt-3 grid grid-cols-4 gap-3" aria-label="Product images">
-          {images.map((src, n) => (
-            <li key={src}>
+      {n > 1 && (
+        <ul className="mt-3 flex gap-3" aria-label="Product images">
+          {images.map((src, n2) => (
+            <li key={src} className="w-20 sm:w-24">
               <button
                 type="button"
-                onClick={() => setI(n)}
-                aria-label={`Show image ${n + 1}`}
-                aria-current={n === i}
-                className={`block w-full border-[3px] ${n === i ? "border-black" : "border-neutral-300 hover:border-black"}`}
+                onClick={() => setI(n2)}
+                aria-label={`Show image ${n2 + 1}`}
+                aria-current={n2 === i}
+                className={`block w-full overflow-hidden rounded-2xl bg-card p-1.5 transition-[box-shadow,opacity] duration-200 ${n2 === i ? "opacity-100 ring-2 ring-brand-dark ring-offset-2" : "opacity-60 hover:opacity-100"}`}
               >
-                <img src={src} alt="" className="aspect-square w-full object-cover" />
+                <img src={src} alt="" className="aspect-square w-full object-contain" />
               </button>
             </li>
           ))}
@@ -37,6 +75,7 @@ export function BuyBox({ product }: { product: { id: string; slug: string; name:
   const [size, setSize] = useState(single ? product.sizes[0] : "");
   const [qty, setQty] = useState(1);
   const [error, setError] = useState("");
+  const [added, setAdded] = useState(false);
 
   return (
     <form
@@ -46,35 +85,44 @@ export function BuyBox({ product }: { product: { id: string; slug: string; name:
         if (!size) return setError("Please pick a size first.");
         setError("");
         add({ productId: product.id, slug: product.slug, name: product.name, image: product.image, price: product.price, size, quantity: qty });
+        setAdded(true);
+        setTimeout(() => setAdded(false), 1600);
       }}
     >
-      <fieldset>
-        <legend className="label">Size{size && `: ${size}`}</legend>
-        <div className="flex flex-wrap gap-2">
-          {product.sizes.map((s) => (
-            <label key={s} className="cursor-pointer">
-              <input
-                type="radio"
-                name="size"
-                value={s}
-                checked={size === s}
-                onChange={() => { setSize(s); setError(""); }}
-                className="peer sr-only"
-                aria-describedby={error ? "size-error" : undefined}
-              />
-              <span className="inline-block min-w-14 border-[3px] border-black px-4 py-2 text-center font-normal peer-checked:bg-black peer-checked:text-white peer-focus-visible:outline-[3px] peer-focus-visible:outline-offset-2 peer-focus-visible:outline-black hover:bg-neutral-100 peer-checked:hover:bg-black">
-                {s}
-              </span>
-            </label>
-          ))}
-        </div>
-        {error && <p id="size-error" className="error" role="alert">{error}</p>}
-      </fieldset>
-      <div>
-        <p className="label" id="qty-label">Quantity</p>
-        <QtyStepper value={qty} onChange={(n) => setQty(Math.max(1, Math.min(10, n)))} label="Quantity" />
+      {!single && (
+        <fieldset>
+          <div className="mb-3 flex items-baseline justify-between">
+            <legend className="text-sm font-semibold text-ink">Size{size && <span className="font-normal text-muted">: {size}</span>}</legend>
+            <a href="/shipping-returns#exchanges" className="text-xs font-medium text-muted underline-offset-4 hover:text-ink hover:underline">Wrong size? Free exchange</a>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {product.sizes.map((s) => (
+              <label key={s} className="cursor-pointer">
+                <input type="radio" name="size" value={s} checked={size === s} onChange={() => { setSize(s); setError(""); }} className="peer sr-only" aria-describedby={error ? "size-error" : undefined} />
+                <span className="inline-flex h-12 min-w-14 items-center justify-center rounded-full border border-line bg-white px-5 text-sm font-semibold text-ink transition-[background-color,border-color,box-shadow,transform] duration-200 hover:border-brand peer-checked:border-transparent peer-checked:bg-brand-gradient peer-checked:text-white peer-checked:shadow-[0_8px_20px_-8px_rgba(64,87,147,0.7)] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink active:scale-95">
+                  {s}
+                </span>
+              </label>
+            ))}
+          </div>
+          {error && <p id="size-error" className="error" role="alert">{error}</p>}
+        </fieldset>
+      )}
+
+      <div className="flex gap-3">
+        <QtyStepper value={qty} onChange={(n) => setQty(Math.max(1, Math.min(10, n)))} label="Quantity" large />
+        <button className="btn h-14 flex-1 text-base shadow-[0_12px_28px_-12px_rgba(64,87,147,0.8)] active:scale-[0.99]" aria-live="polite">
+          {added ? "Added ✓" : "Add to cart"}
+        </button>
       </div>
-      <button className="btn w-full py-4 text-base">Add to cart</button>
+      <a
+        href={waLink(`Hi Clownery! I want to order ${product.name}${size ? `, size ${size}` : ""} × ${qty}.`)}
+        target="_blank"
+        rel="noopener"
+        className="btn-outline h-12 w-full gap-2"
+      >
+        <WhatsAppIcon className="h-4 w-4 text-[#25d366]" /> Order on WhatsApp
+      </a>
     </form>
   );
 }

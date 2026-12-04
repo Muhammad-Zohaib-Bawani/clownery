@@ -150,39 +150,41 @@ function CartDrawer() {
   return (
     <div className={open ? "fixed inset-0 z-50" : "pointer-events-none fixed inset-0 z-50"} aria-hidden={!open} inert={!open}>
       <div
-        className={`absolute inset-0 bg-black/50 transition-opacity ${open ? "opacity-100" : "opacity-0"}`}
+        className={`absolute inset-0 bg-navy/30 backdrop-blur-[2px] transition-opacity duration-300 ${open ? "opacity-100" : "opacity-0"}`}
         onClick={() => setOpen(false)}
       />
       <aside
         role="dialog"
         aria-modal="true"
         aria-label="Shopping cart"
-        className={`absolute right-0 top-0 flex h-full w-full max-w-md flex-col border-l-[3px] border-black bg-white transition-transform duration-300 ${open ? "translate-x-0" : "translate-x-full"}`}
+        className={`absolute bottom-0 right-0 top-0 flex w-full max-w-md flex-col bg-white shadow-[-24px_0_60px_-20px_rgba(23,18,53,0.35)] transition-transform duration-[400ms] ease-(--ease-soft) sm:bottom-3 sm:right-3 sm:top-3 sm:rounded-3xl ${open ? "translate-x-0" : "translate-x-[105%]"}`}
       >
-        <div className="flex items-center justify-between border-b-[3px] border-black p-4">
-          <h2 className="text-2xl font-normal">Your cart</h2>
-          <button ref={closeRef} type="button" onClick={() => setOpen(false)} className="px-2 text-3xl font-normal leading-none" aria-label="Close cart">
+        <div className="flex items-center justify-between px-5 pb-3 pt-5">
+          <h2 className="font-display text-lg font-extrabold uppercase tracking-[-0.02em] text-ink">Your cart{lines.length > 0 && <span className="ml-2 font-sans text-sm font-semibold normal-case text-muted">({lines.reduce((n, l) => n + l.quantity, 0)})</span>}</h2>
+          <button ref={closeRef} type="button" onClick={() => setOpen(false)} className="flex h-10 w-10 items-center justify-center rounded-full bg-bone text-xl leading-none text-ink transition-colors hover:bg-line" aria-label="Close cart">
             ×
           </button>
         </div>
         {lines.length === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
-            <p className="text-xl font-normal">Nothing here but tumbleweed.</p>
+            <p className="font-display text-xl font-extrabold uppercase text-ink">Nothing here yet</p>
+            <p className="text-sm text-muted">Your jaib is safe. For now.</p>
             <Link href="/shop" className="btn">Start shopping</Link>
           </div>
         ) : (
           <>
-            <div className="flex-1 overflow-y-auto p-4">
+            <div className="px-5"><FreeShippingNote subtotal={totals.subtotal} /></div>
+            <div className="flex-1 overflow-y-auto px-5 py-4">
               <CartLines compact />
             </div>
-            <div className="space-y-3 border-t-[3px] border-black p-4">
-              <FreeShippingNote subtotal={totals.subtotal} />
-              <div className="flex justify-between text-lg font-normal">
-                <span>Subtotal</span>
-                <span>{formatPrice(totals.subtotal)}</span>
+            <div className="space-y-3 border-t border-line p-5">
+              <div className="flex items-baseline justify-between">
+                <span className="text-sm font-semibold text-ink">Subtotal</span>
+                <span className="font-card text-2xl font-black text-navy">{formatPrice(totals.subtotal)}</span>
               </div>
-              <div className="grid grid-cols-2 gap-2">
-                <Link href="/cart" className="btn-outline">View cart</Link>
+              <p className="text-xs text-muted">Cash on Delivery. Shipping and promo codes at checkout.</p>
+              <div className="grid grid-cols-[auto_1fr] gap-2">
+                <Link href="/cart" className="btn-outline px-5">View cart</Link>
                 <Link href="/checkout" className="btn">Checkout</Link>
               </div>
             </div>
@@ -195,37 +197,39 @@ function CartDrawer() {
 
 export function FreeShippingNote({ subtotal }: { subtotal: number }) {
   const left = FREE_SHIPPING_THRESHOLD - subtotal;
+  const pct = Math.min(100, Math.round((subtotal / FREE_SHIPPING_THRESHOLD) * 100));
   return (
-    <p className="bg-neutral-100 px-3 py-2 text-sm font-medium">
-      {left > 0 ? `Add ${formatPrice(left)} more for free delivery.` : "You've unlocked free delivery. Honk honk."}
-    </p>
+    <div className="soft px-4 py-3">
+      <p className="text-xs font-semibold text-ink">
+        {left > 0 ? <>Add <span className="text-brand-dark">{formatPrice(left)}</span> more for free delivery</> : "You've unlocked free delivery 🎉"}
+      </p>
+      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Progress to free delivery">
+        <div className="h-full rounded-full bg-brand-gradient transition-[width] duration-500 ease-(--ease-soft)" style={{ width: `${pct}%` }} />
+      </div>
+    </div>
   );
 }
 
 export function CartLines({ compact = false }: { compact?: boolean }) {
   const { lines, setQty, remove } = useCart();
   return (
-    <ul className="divide-y-2 divide-black">
+    <ul className="space-y-3">
       {lines.map((l) => (
-        <li key={l.productId + l.size} className="flex gap-4 py-4 first:pt-0">
-          <Link href={`/product/${l.slug}`} className="shrink-0 border-2 border-black">
-            <img src={l.image} alt="" className={compact ? "h-24 w-20 object-cover" : "h-32 w-28 object-cover"} />
+        <li key={l.productId + l.size} className="flex gap-4 rounded-2xl p-1">
+          <Link href={`/product/${l.slug}`} className="shrink-0 overflow-hidden rounded-2xl bg-card p-1.5">
+            <img src={l.image} alt="" className={compact ? "h-20 w-20 object-contain" : "h-28 w-28 object-contain"} />
           </Link>
-          <div className="flex flex-1 flex-col gap-2">
+          <div className="flex min-w-0 flex-1 flex-col gap-2">
             <div className="flex justify-between gap-2">
-              <div>
-                <Link href={`/product/${l.slug}`} className="font-normal hover:underline">{l.name}</Link>
-                <p className="text-sm text-neutral-600">Size: {l.size}</p>
+              <div className="min-w-0">
+                <Link href={`/product/${l.slug}`} className="line-clamp-2 font-card text-[15px] font-semibold leading-tight text-navy hover:underline">{l.name}</Link>
+                <p className="mt-0.5 text-xs text-muted">Size {l.size}</p>
               </div>
-              <p className="font-medium">{formatPrice(l.price * l.quantity)}</p>
+              <p className="shrink-0 font-card font-black text-navy">{formatPrice(l.price * l.quantity)}</p>
             </div>
             <div className="mt-auto flex items-center justify-between">
-              <QtyStepper
-                value={l.quantity}
-                onChange={(q) => setQty(l.productId, l.size, q)}
-                label={`Quantity for ${l.name}, size ${l.size}`}
-              />
-              <button type="button" onClick={() => remove(l.productId, l.size)} className="text-sm font-medium underline underline-offset-4">
+              <QtyStepper value={l.quantity} onChange={(q) => setQty(l.productId, l.size, q)} label={`Quantity for ${l.name}, size ${l.size}`} />
+              <button type="button" onClick={() => remove(l.productId, l.size)} className="rounded-full px-2 py-1 text-xs font-semibold text-muted transition-colors hover:bg-red-50 hover:text-sale">
                 Remove<span className="sr-only"> {l.name}</span>
               </button>
             </div>
@@ -236,16 +240,13 @@ export function CartLines({ compact = false }: { compact?: boolean }) {
   );
 }
 
-export function QtyStepper({ value, onChange, label }: { value: number; onChange: (n: number) => void; label: string }) {
+export function QtyStepper({ value, onChange, label, large = false }: { value: number; onChange: (n: number) => void; label: string; large?: boolean }) {
+  const b = `${large ? "w-11" : "w-8"} flex items-center justify-center rounded-full text-lg text-ink transition-colors hover:bg-white disabled:opacity-30 disabled:hover:bg-transparent`;
   return (
-    <div className="inline-flex border-2 border-black" role="group" aria-label={label}>
-      <button type="button" className="w-9 font-normal hover:bg-black hover:text-white disabled:opacity-30" onClick={() => onChange(value - 1)} disabled={value <= 1} aria-label="Decrease quantity">
-        −
-      </button>
-      <span className="w-10 py-1 text-center font-medium" aria-live="polite">{value}</span>
-      <button type="button" className="w-9 font-normal hover:bg-black hover:text-white disabled:opacity-30" onClick={() => onChange(value + 1)} disabled={value >= MAX_QTY_PER_LINE} aria-label="Increase quantity">
-        +
-      </button>
+    <div className={`inline-flex items-center rounded-full bg-bone p-1 ${large ? "h-14" : "h-9"}`} role="group" aria-label={label}>
+      <button type="button" className={`${b} h-full`} onClick={() => onChange(value - 1)} disabled={value <= 1} aria-label="Decrease quantity">−</button>
+      <span className={`${large ? "w-8" : "w-7"} text-center text-sm font-semibold`} aria-live="polite">{value}</span>
+      <button type="button" className={`${b} h-full`} onClick={() => onChange(value + 1)} disabled={value >= MAX_QTY_PER_LINE} aria-label="Increase quantity">+</button>
     </div>
   );
 }
@@ -298,7 +299,7 @@ export function TotalsTable() {
         <div className="flex justify-between"><dt>Discount ({promo?.code})</dt><dd>−{formatPrice(totals.discount)}</dd></div>
       )}
       <div className="flex justify-between"><dt>Shipping</dt><dd>{totals.shipping === 0 ? "Free" : formatPrice(totals.shipping)}</dd></div>
-      <div className="flex justify-between border-t-[3px] border-black pt-2 text-xl font-normal"><dt>Total</dt><dd>{formatPrice(totals.total)}</dd></div>
+      <div className="flex justify-between border-t border-line pt-3 text-lg font-bold text-ink"><dt>Total</dt><dd>{formatPrice(totals.total)}</dd></div>
     </dl>
   );
 }

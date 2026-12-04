@@ -69,15 +69,26 @@
     @apply inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-brand-gradient px-7 text-base font-semibold text-white transition-[filter] duration-200 hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-outline {
-    @apply inline-flex h-12 items-center justify-center gap-2 rounded-lg border border-ink bg-transparent px-7 text-sm font-medium tracking-[-0.01em] text-ink transition-colors duration-200 hover:bg-ink hover:text-white disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex h-12 items-center justify-center gap-2 rounded-lg border border-ink/15 bg-white px-7 text-sm font-semibold text-ink transition-[border-color,box-shadow] duration-200 hover:border-ink/40 hover:shadow-[0_6px_16px_-8px_rgba(23,18,53,0.3)] disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-light {
     @apply inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-white px-8 text-sm font-medium tracking-[-0.01em] text-ink transition-colors duration-200 hover:bg-bone;
   }
   .chip {
-    @apply inline-flex h-10 shrink-0 items-center rounded-full border border-line bg-white px-5 text-sm whitespace-nowrap transition-colors duration-200 hover:border-ink;
+    @apply inline-flex h-10 shrink-0 items-center rounded-full border border-line bg-white px-5 text-sm font-medium whitespace-nowrap text-ink/80 transition-[background-color,border-color,color,box-shadow] duration-200 hover:border-brand hover:text-ink;
   }
-  .chip[aria-selected="true"], .chip[aria-current="page"] { @apply border-ink bg-ink text-white; }
+  .chip[aria-selected="true"], .chip[aria-current="page"], .chip[aria-pressed="true"] {
+    @apply border-transparent bg-brand-gradient text-white shadow-[0_6px_16px_-6px_rgba(64,87,147,0.6)];
+  }
+
+  /* Frosted surface: only for floating controls (filter bar, gallery arrows, toggles). */
+  .glass {
+    @apply border border-white/70 bg-white/65 shadow-[0_8px_32px_-12px_rgba(64,87,147,0.35)] backdrop-blur-xl backdrop-saturate-150;
+  }
+  /* Soft raised surface for info tiles and accordions. */
+  .soft {
+    @apply rounded-2xl bg-bone shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_1px_2px_rgba(23,18,53,0.06)];
+  }
   .icon-btn {
     @apply inline-flex h-10 w-10 items-center justify-center rounded-full transition-colors duration-200 hover:bg-black/5;
   }
@@ -89,6 +100,12 @@
   .input[aria-invalid="true"] { @apply border-2 border-ink bg-bone; }
   .label { @apply mb-2 block text-[13px] font-medium text-ink; }
   .error { @apply mt-1.5 text-[13px] font-medium text-ink before:content-['⚠_']; }
+
+  /* Accordion: <details class="disclosure"><summary>…</summary>…</details> */
+  .disclosure > summary { @apply flex cursor-pointer list-none items-center justify-between gap-4 py-4 font-semibold text-ink; }
+  .disclosure > summary::-webkit-details-marker { display: none; }
+  .disclosure > summary::after { content: "+"; @apply text-xl font-normal leading-none text-muted transition-transform duration-200; }
+  .disclosure[open] > summary::after { transform: rotate(45deg); }
 
   .h-display { @apply font-display text-4xl leading-[0.88] font-extrabold uppercase tracking-[-0.02em] sm:text-6xl; }
   .h-section { @apply font-display text-lg leading-[0.88] font-extrabold uppercase tracking-[-0.02em] sm:text-[22px]; }

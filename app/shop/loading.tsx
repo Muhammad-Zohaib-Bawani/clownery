@@ -1,10 +1,10 @@
 export default function Loading() {
   return (
-    <div className="container-x py-16" aria-busy="true" aria-label="Loading products">
-      <div className="h-16 w-2/3 animate-pulse bg-neutral-200" />
-      <ul className="mt-12 grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-4">
+    <div className="mx-auto max-w-[1280px] px-4 py-12 sm:px-[45px]" aria-busy="true" aria-label="Loading products">
+      <div className="h-12 w-1/2 animate-pulse rounded-2xl bg-bone" />
+      <ul className="mt-10 grid grid-cols-2 gap-3 sm:gap-[15px] lg:grid-cols-4">
         {Array.from({ length: 8 }, (_, i) => (
-          <li key={i} className="aspect-[4/5] animate-pulse border-[3px] border-neutral-200 bg-neutral-100" />
+          <li key={i} className="aspect-[3/4] animate-pulse rounded-card bg-card/60" />
         ))}
       </ul>
     </div>

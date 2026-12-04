@@ -49,14 +49,15 @@ export function Header() {
           <button type="button" className={`${link} inline-flex items-center gap-1`} aria-expanded={open} aria-controls="collections-menu" onClick={() => setOpen((v) => !v)}>
             <span className="sm:hidden">Shop</span><span className="hidden sm:inline">Collections</span> <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
           </button>
-          <ul id="collections-menu" hidden={!open} className="absolute left-0 top-full mt-3 w-64 rounded-2xl bg-paper p-2 shadow-[0_12px_40px_rgba(23,18,53,0.18)]">
-            <li><Link href="/shop" className="block rounded-xl px-4 py-2.5 text-sm font-semibold hover:bg-bone">Shop all</Link></li>
+          <ul id="collections-menu" inert={!open} className={`glass absolute left-0 top-full z-50 mt-3 w-64 origin-top-left rounded-2xl bg-white/85 p-2 transition-[opacity,transform] duration-200 ease-(--ease-soft) ${open ? "translate-y-0 scale-100 opacity-100" : "pointer-events-none -translate-y-1 scale-[0.98] opacity-0"}`}>
+            <li><Link href="/shop" className="block rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors hover:bg-white">Shop all</Link></li>
             {CATEGORIES.map((c) => (
-              <li key={c.slug}><Link href={`/shop?category=${c.slug}`} className="block rounded-xl px-4 py-2.5 text-sm hover:bg-bone">{c.name}</Link></li>
+              <li key={c.slug}><Link href={`/shop?category=${c.slug}`} className="block rounded-xl px-4 py-2.5 text-sm transition-colors hover:bg-white">{c.name}</Link></li>
             ))}
-            {SALE.enabled && <li><Link href={SALE.href} className="block rounded-xl px-4 py-2.5 text-sm font-semibold text-sale hover:bg-bone">Sale</Link></li>}
-            <li><Link href="/journal" className="block rounded-xl px-4 py-2.5 text-sm hover:bg-bone">Journal</Link></li>
-            <li><Link href="/account" className="block rounded-xl px-4 py-2.5 text-sm hover:bg-bone">Track your order</Link></li>
+            {SALE.enabled && <li><Link href={SALE.href} className="block rounded-xl px-4 py-2.5 text-sm font-semibold text-sale transition-colors hover:bg-white">Sale</Link></li>}
+            <li><Link href="/make-your-tee" className="block rounded-xl px-4 py-2.5 text-sm font-semibold text-brand-dark transition-colors hover:bg-white">Make your own tee ✍️</Link></li>
+            <li><Link href="/journal" className="block rounded-xl px-4 py-2.5 text-sm transition-colors hover:bg-white">Journal</Link></li>
+            <li><Link href="/account" className="block rounded-xl px-4 py-2.5 text-sm transition-colors hover:bg-white">Track your order</Link></li>
           </ul>
         </div>
 

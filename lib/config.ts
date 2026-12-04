@@ -23,7 +23,7 @@ export const CURRENCY = {
   code: "PKR", // ISO code, used in JSON-LD
   symbol: "Rs.",
   locale: "en-US", // number grouping
-  decimals: 2, // display decimals, e.g. Rs.3,490.00
+  decimals: 0, // display decimals, e.g. Rs.1,599
 };
 
 export const FREE_SHIPPING_THRESHOLD = 5000;

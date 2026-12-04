@@ -4,6 +4,7 @@ import type { Prisma } from "@prisma/client";
 import { CATEGORIES, PAGE_SIZE } from "@/lib/config";
 import { cardView, db } from "@/lib/db";
 import { ProductGrid } from "@/components/product-card";
+import { AutoSubmitSelect } from "@/components/auto-submit";
 
 type SP = { category?: string; q?: string; sort?: string; page?: string; sale?: string };
 
@@ -16,7 +17,9 @@ const SORTS = {
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)?.slice(0, 100);
 
 export async function generateMetadata({ searchParams }: { searchParams: Promise<SP> }): Promise<Metadata> {
-  const slug = one((await searchParams).category);
+  const sp = await searchParams;
+  if (one(sp.sale) === "1") return { title: "Sale", description: "Clownery tees, hoodies and more on sale. Cash on Delivery nationwide.", alternates: { canonical: "/shop?sale=1" } };
+  const slug = one(sp.category);
   const cat = CATEGORIES.find((c) => c.slug === slug);
   return {
     title: cat ? `Shop ${cat.name}` : "Shop all",
@@ -55,74 +58,84 @@ export default async function Shop({ searchParams }: { searchParams: Promise<SP>
 
   const title = sale ? "Sale" : category ? CATEGORIES.find((c) => c.slug === category)!.name : "Shop all";
 
+  const catLinks = [{ slug: undefined as string | undefined, name: "All" }, ...CATEGORIES];
+
   return (
-    <div className="container-x py-10 sm:py-16">
-      <h1 className="h-display">{title}</h1>
-
-      <nav aria-label="Categories" className="mt-8 flex flex-wrap gap-2">
-        {[{ slug: undefined, name: "All" }, ...CATEGORIES].map((c) => {
-          const active = c.slug === category;
-          return (
-            <Link
-              key={c.name}
-              href={href({ category: c.slug, page: undefined })}
-              aria-current={active ? "page" : undefined}
-              className={`border-[3px] border-black px-4 py-2 text-sm font-normal tracking-tight ${active ? "bg-black text-white" : "hover:bg-black hover:text-white"}`}
-            >
-              {c.name}
-            </Link>
-          );
-        })}
-      </nav>
-
-      <form action="/shop" className="mt-6 flex flex-col gap-3 border-y-[3px] border-black py-4 sm:flex-row sm:items-end" role="search">
-        {category && <input type="hidden" name="category" value={category} />}
-        {sale && <input type="hidden" name="sale" value="1" />}
-        <div className="flex-1">
-          <label htmlFor="q" className="label">Search</label>
-          <input id="q" name="q" type="search" defaultValue={q} placeholder="Hoodie, mug, honk…" className="input" maxLength={100} />
+    <div className="pb-4">
+      {/* Page header: same light gradient as the home hero */}
+      <header className="bg-gradient-to-b from-white to-sky/50">
+        <div className="mx-auto max-w-[1280px] px-4 pb-8 pt-8 sm:px-[45px] sm:pb-10 sm:pt-12">
+          <nav aria-label="Breadcrumb" className="text-xs font-medium text-muted">
+            <Link href="/" className="hover:text-ink">Home</Link> <span aria-hidden>/</span>{" "}
+            {title === "Shop all" ? <span className="text-ink">Shop</span> : <><Link href="/shop" className="hover:text-ink">Shop</Link> <span aria-hidden>/</span> <span className="text-ink">{title}</span></>}
+          </nav>
+          <h1 className="mt-3 font-display text-3xl font-extrabold uppercase leading-[0.9] tracking-[-0.02em] text-ink sm:text-5xl">
+            {title}
+            {sale && <span className="ml-3 align-middle font-sans text-sm font-semibold normal-case tracking-normal text-sale">Up to 50% off</span>}
+          </h1>
+          <p className="mt-3 text-sm text-muted" aria-live="polite">
+            {total} {total === 1 ? "product" : "products"}{q && <> for “{q}”</>}
+          </p>
         </div>
-        <div>
-          <label htmlFor="sort" className="label">Sort by</label>
-          <select id="sort" name="sort" defaultValue={sortKey} className="input">
-            {Object.entries(SORTS).map(([k, s]) => (
-              <option key={k} value={k}>{s.label}</option>
+      </header>
+
+      {/* Sticky frosted filter bar */}
+      <div className="sticky top-(--header-h) z-30 sm:top-[117px]">
+        <div className="mx-auto max-w-[1280px] px-4 pt-3 sm:px-[45px]">
+          <div className="glass flex flex-col gap-3 rounded-2xl p-2.5 lg:flex-row lg:items-center">
+            <nav aria-label="Categories" className="no-scrollbar -mx-1 flex min-w-0 flex-1 gap-2 overflow-x-auto px-1 [mask-image:linear-gradient(to_right,#000_92%,transparent)] lg:pr-8">
+              {catLinks.slice(0, 1).map((c) => (
+                <Link key={c.name} href={href({ category: undefined, sale: undefined, page: undefined })} aria-current={!sale && !category ? "page" : undefined} className="chip h-9 px-4">
+                  {c.name}
+                </Link>
+              ))}
+              <Link href={sale ? href({ sale: undefined, page: undefined }) : href({ sale: "1", page: undefined })} aria-pressed={sale} className="chip h-9 px-4 text-sale aria-pressed:text-white">
+                Sale
+              </Link>
+              {catLinks.slice(1).map((c) => (
+                <Link key={c.name} href={href({ category: c.slug, page: undefined })} aria-current={!sale && c.slug === category ? "page" : undefined} className="chip h-9 px-4">
+                  {c.name}
+                </Link>
+              ))}
+            </nav>
+            <form action="/shop" role="search" className="flex gap-2">
+              {category && <input type="hidden" name="category" value={category} />}
+              {sale && <input type="hidden" name="sale" value="1" />}
+              <label htmlFor="q" className="sr-only">Search products</label>
+              <input id="q" name="q" type="search" defaultValue={q} placeholder="Search…" maxLength={100} className="input h-9 min-w-0 flex-1 rounded-full border-line bg-white/80 text-sm lg:w-48" />
+              <label htmlFor="sort" className="sr-only">Sort by</label>
+              <AutoSubmitSelect id="sort" name="sort" defaultValue={sortKey} className="input h-9 w-auto rounded-full border-line bg-white/80 pr-8 text-sm">
+                {Object.entries(SORTS).map(([k, s]) => <option key={k} value={k}>{s.label}</option>)}
+              </AutoSubmitSelect>
+              <noscript><button className="chip h-9 px-4">Go</button></noscript>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <div className="mx-auto max-w-[1280px] px-4 pt-6 sm:px-[45px] sm:pt-8">
+        {products.length === 0 ? (
+          <div className="soft mx-auto max-w-xl p-10 text-center">
+            <p className="font-display text-xl font-extrabold uppercase text-ink">No clowns found</p>
+            <p className="mt-2 text-muted">Try another search or category.</p>
+            <Link href="/shop" className="btn mt-6">Clear filters</Link>
+          </div>
+        ) : (
+          <ProductGrid products={products.map(cardView)} priority={page === 1} />
+        )}
+
+        {pages > 1 && (
+          <nav aria-label="Pagination" className="mt-12 flex flex-wrap items-center justify-center gap-2">
+            {page > 1 && <Link className="chip h-10 px-4" href={href({ page: String(page - 1) })} rel="prev">← Prev</Link>}
+            {Array.from({ length: pages }, (_, i) => i + 1).map((n) => (
+              <Link key={n} href={href({ page: n === 1 ? undefined : String(n) })} aria-current={n === page ? "page" : undefined} className="chip h-10 w-10 justify-center px-0">
+                {n}
+              </Link>
             ))}
-          </select>
-        </div>
-        <button className="btn">Apply</button>
-      </form>
-
-      <p className="my-6 text-sm font-medium tracking-tight" aria-live="polite">
-        {total} {total === 1 ? "product" : "products"}{q && <> for “{q}”</>}
-      </p>
-
-      {products.length === 0 ? (
-        <div className="border-[3px] border-dashed border-black p-12 text-center">
-          <p className="text-2xl font-normal">No clowns found.</p>
-          <p className="mt-2 text-neutral-700">Try a different search or category.</p>
-          <Link href="/shop" className="btn mt-6">Clear filters</Link>
-        </div>
-      ) : (
-        <ProductGrid products={products.map(cardView)} />
-      )}
-
-      {pages > 1 && (
-        <nav aria-label="Pagination" className="mt-12 flex items-center justify-center gap-2">
-          {page > 1 && <Link className="btn-outline px-4" href={href({ page: String(page - 1) })} rel="prev">← Prev</Link>}
-          {Array.from({ length: pages }, (_, i) => i + 1).map((n) => (
-            <Link
-              key={n}
-              href={href({ page: n === 1 ? undefined : String(n) })}
-              aria-current={n === page ? "page" : undefined}
-              className={`border-[3px] border-black px-4 py-3 font-normal ${n === page ? "bg-black text-white" : "hover:bg-black hover:text-white"}`}
-            >
-              {n}
-            </Link>
-          ))}
-          {page < pages && <Link className="btn-outline px-4" href={href({ page: String(page + 1) })} rel="next">Next →</Link>}
-        </nav>
-      )}
+            {page < pages && <Link className="chip h-10 px-4" href={href({ page: String(page + 1) })} rel="next">Next →</Link>}
+          </nav>
+        )}
+      </div>
     </div>
   );
 }
