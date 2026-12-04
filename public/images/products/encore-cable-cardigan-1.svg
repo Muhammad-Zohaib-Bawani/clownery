@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1200" width="900" height="1200" role="img" aria-label="Encore Cable Cardigan">
+<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3f0ea"/><stop offset="1" stop-color="#dddad4"/></linearGradient></defs>
+<rect width="900" height="1200" fill="url(#g)"/>
+<g transform="translate(0 0) scale(1)">
+  <rect x="345" y="790" width="100" height="420" rx="40" fill="#2b2b2b"/>
+  <rect x="455" y="790" width="100" height="420" rx="40" fill="#212121"/>
+  <rect x="425" y="350" width="50" height="80" fill="#c7beb2"/>
+  
+  <rect x="236" y="440" width="76" height="380" rx="38" fill="#c7bead" transform="rotate(6 274 440)"/>
+  <rect x="588" y="440" width="76" height="380" rx="38" fill="#c7bead" transform="rotate(-6 626 440)"/>
+  <path d="M290 480 Q295 420 360 410 L540 410 Q605 420 610 480 L625 815 Q450 835 275 815 Z" fill="#d9d0bf"/>
+  <line x1="285" y1="770" x2="615" y2="770" stroke="#c0b7a6" stroke-width="3"/><line x1="285" y1="780" x2="615" y2="780" stroke="#c0b7a6" stroke-width="3"/><line x1="285" y1="790" x2="615" y2="790" stroke="#c0b7a6" stroke-width="3"/>
+  <ellipse cx="450" cy="300" rx="68" ry="84" fill="#c7beb2"/><path d="M382 290 Q385 205 450 205 Q518 205 520 290 Q500 240 450 238 Q400 240 382 290 Z" fill="#2a2725"/>
+</g>
+</svg>

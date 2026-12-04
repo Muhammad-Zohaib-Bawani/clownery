@@ -1,0 +1,94 @@
+@import "tailwindcss";
+
+/* ---------- Design tokens (generate Tailwind utilities: bg-ink, text-sale, rounded-card, font-logo …) ---------- */
+@theme {
+  --font-sans: "Inter Variable", Helvetica, Arial, sans-serif;
+  --font-logo: "Anton", "Arial Narrow", Impact, sans-serif;
+
+  --color-ink: #111111; /* near-black: text, top bar, footer */
+  --color-paper: #ffffff;
+  --color-bone: #f4f2ee; /* off-white sections */
+  --color-line: #e5e3de; /* hairlines, chip borders */
+  --color-muted: #6b6b6b; /* secondary text, AA on white and bone */
+  --color-sale: #c8102e; /* ONLY for sale / urgent text. 5.9:1 on white */
+
+  --radius-card: 1.5rem; /* 24px: images, cards, main container */
+  --ease-soft: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --animate-marquee: marquee 30s linear infinite;
+}
+
+:root {
+  --space: 8px; /* spacing scale: use Tailwind steps 2, 4, 6, 8 … (8px multiples) */
+  --header-h: 64px;
+}
+
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+@layer base {
+  html { scroll-behavior: smooth; }
+  body { @apply bg-ink text-[15px] leading-normal tracking-[-0.011em] text-ink antialiased; }
+  h1, h2, h3 { font-weight: 400; letter-spacing: -0.035em; }
+  strong { font-weight: 500; }
+  img { color: transparent; }
+}
+
+/* Visible focus everywhere; flips to white on dark surfaces. */
+:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 3px; }
+.on-dark :focus-visible, .bg-ink :focus-visible { outline-color: #fff; }
+
+/* ---------- Motion (200-400ms, off for reduced motion) ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .reveal-ready [data-reveal] {
+    opacity: 0;
+    transform: translateY(16px);
+    transition: opacity 400ms var(--ease-soft), transform 400ms var(--ease-soft);
+  }
+  .reveal-ready [data-reveal].is-visible { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+}
+
+/* ---------- Components ---------- */
+@layer components {
+  .container-x { @apply mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-10; }
+
+  .btn {
+    @apply inline-flex h-12 items-center justify-center gap-2 rounded-full bg-ink px-7 text-sm font-medium tracking-[-0.01em] text-white transition-colors duration-200 hover:bg-neutral-700 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-outline {
+    @apply inline-flex h-12 items-center justify-center gap-2 rounded-full border border-ink bg-transparent px-7 text-sm font-medium tracking-[-0.01em] text-ink transition-colors duration-200 hover:bg-ink hover:text-white disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-light {
+    @apply inline-flex h-12 items-center justify-center gap-2 rounded-full bg-white px-8 text-sm font-medium tracking-[-0.01em] text-ink transition-colors duration-200 hover:bg-bone;
+  }
+  .chip {
+    @apply inline-flex h-10 shrink-0 items-center rounded-full border border-line bg-white px-5 text-sm whitespace-nowrap transition-colors duration-200 hover:border-ink;
+  }
+  .chip[aria-selected="true"], .chip[aria-current="page"] { @apply border-ink bg-ink text-white; }
+  .icon-btn {
+    @apply inline-flex h-10 w-10 items-center justify-center rounded-full transition-colors duration-200 hover:bg-black/5;
+  }
+
+  .input {
+    @apply block h-12 w-full rounded-xl border border-neutral-300 bg-white px-4 text-base text-ink transition-colors placeholder:text-neutral-400 hover:border-neutral-500 focus:border-ink;
+  }
+  textarea.input { @apply h-auto py-3; }
+  .input[aria-invalid="true"] { @apply border-2 border-ink bg-bone; }
+  .label { @apply mb-2 block text-[13px] font-medium text-ink; }
+  .error { @apply mt-1.5 text-[13px] font-medium text-ink before:content-['⚠_']; }
+
+  .h-display { @apply text-[44px] leading-[0.95] tracking-[-0.04em] sm:text-7xl lg:text-8xl; }
+  .h-section { @apply text-4xl leading-none tracking-[-0.035em] sm:text-6xl; }
+
+  .prose-c p { @apply mb-5 text-base leading-relaxed text-neutral-800; }
+  .prose-c h2 { @apply mt-10 mb-3 text-2xl tracking-[-0.035em]; }
+}

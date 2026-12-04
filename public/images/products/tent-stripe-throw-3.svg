@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1200" width="900" height="1200" role="img" aria-label="Tent Stripe Throw">
+<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eeebe5"/><stop offset="1" stop-color="#d8d5cf"/></linearGradient></defs>
+<rect width="900" height="1200" fill="url(#g)"/>
+<g transform="translate(-450 -600) scale(2)"><rect x="300" y="480" width="300" height="340" rx="40" fill="#151515"/><rect x="590" y="560" width="90" height="170" rx="45" fill="none" stroke="#151515" stroke-width="28"/></g>
+</svg>

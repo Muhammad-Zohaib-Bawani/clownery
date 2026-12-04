@@ -1,0 +1,84 @@
+// Swap provider to "postgresql" and DATABASE_URL to a Postgres URL to move off SQLite.
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Product {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  name        String
+  description String
+  details     String // one bullet per line
+  price          Int // whole currency units (see lib/config.ts)
+  compareAtPrice Int? // set higher than price to show the item as on sale
+  colors         String   @default("") // swatches, "Name:#hex" comma separated, e.g. "Black:#111111,Bone:#e9e4da"
+  category       String // slug from CATEGORIES in lib/config.ts
+  images      String // one image URL per line
+  sizes       String // comma separated, e.g. "S,M,L,XL"
+  featured    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([category])
+}
+
+model Article {
+  id              String   @id @default(cuid())
+  slug            String   @unique
+  title           String
+  excerpt         String
+  body            String // paragraphs separated by blank lines, "## " for headings
+  coverImage      String
+  author          String
+  metaTitle       String
+  metaDescription String
+  publishedAt     DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model Order {
+  id         String      @id @default(cuid())
+  number     String      @unique
+  status     String      @default("Pending") // Pending | Confirmed | Shipped | Delivered | Cancelled
+  fullName   String
+  email      String
+  phone      String
+  address1   String
+  address2   String      @default("")
+  city       String
+  province   String
+  postalCode String
+  country    String
+  notes      String      @default("")
+  promoCode  String?
+  subtotal   Int
+  discount   Int
+  shipping   Int
+  total      Int
+  payment    String      @default("COD")
+  items      OrderItem[]
+  createdAt  DateTime    @default(now())
+}
+
+model OrderItem {
+  id        String @id @default(cuid())
+  orderId   String
+  order     Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId String // snapshot, not a relation, so deleting a product keeps order history
+  slug      String
+  name      String
+  size      String
+  price     Int
+  quantity  Int
+}
+
+model Subscriber {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  createdAt DateTime @default(now())
+}
