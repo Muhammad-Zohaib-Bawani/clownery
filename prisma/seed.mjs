@@ -8,7 +8,14 @@ const db = new PrismaClient();
 const img = (slug) => [1, 2, 3].map((n) => `/images/products/${slug}-${n}.svg`).join("\n");
 // Tees use the real product photos from the Figma design.
 const TEE_IMAGES = { "honk-tee": ["white", "black"], "big-top-tee": ["black", "white"], "juggler-tee": ["white", "black"] };
-const imagesFor = (slug) => (TEE_IMAGES[slug] ? TEE_IMAGES[slug].map((c) => `/images/brand/${c}-tee.png`).join("\n") : img(slug));
+// Slogan tees: mockups built from the real tee photos (front in colour 1, hover in colour 2).
+const SLOGAN_TEES = new Set(["agaye-meri-jaib-bharne-tee", "mazay-kro-jao-tee", "main-tou-chill-hun-tee", "sab-moh-maya-hai-tee", "chai-pila-do-tee", "bas-kar-de-pagle-tee", "load-shedding-survivor-tee", "kal-se-pakka-tee"]);
+const imagesFor = (slug) =>
+  SLOGAN_TEES.has(slug)
+    ? [1, 2].map((n) => `/images/products/${slug}-${n}.webp`).join("\n")
+    : TEE_IMAGES[slug]
+      ? TEE_IMAGES[slug].map((c) => `/images/brand/${c}-tee.png`).join("\n")
+      : img(slug);
 const APPAREL = "S,M,L,XL";
 
 // Swatch palette (product colours, not UI colours).
@@ -46,6 +53,14 @@ const products = [
   ["ringleader-overshirt", "Ringleader Overshirt", "outerwear", 7490, false, APPAREL, "A heavy twill overshirt with two chest pockets. Wear it open, wear it buttoned, wear it to lead.", "Heavy cotton twill\nTwo flap chest pockets\nRelaxed fit", sw(C.olive, C.brown)],
   ["stilt-wide-leg-jeans", "Stilt Wide Leg Jeans", "jeans", 6290, false, "28,30,32,34,36", "High-rise wide leg jeans that make everyone look a little taller.", "13 oz cotton denim\nWide leg, high rise\nLong inseam, hem to fit", sw(C.ecru, C.washed)],
   ["unicycle-slim-jeans", "Unicycle Slim Jeans", "jeans", 4990, false, "28,30,32,34,36", "A slim taper with a touch of stretch for balancing acts.", "12 oz stretch denim\nSlim taper fit\nFive pockets", sw(C.indigo, C.black), 5990],
+  ["agaye-meri-jaib-bharne-tee", "Agaye Meri Jaib Bharne Tee", "tees", 1599, true, APPAREL, "For everyone who has opened their wallet and found only receipts. Says it louder than you can.", "220 GSM combed cotton\nOversized drop-shoulder fit\nScreen-printed chest slogan\nPre-shrunk, made in Pakistan", "Black:#151515,White:#f4f4f4"],
+  ["mazay-kro-jao-tee", "Mazay Kro Jao Tee", "tees", 1599, true, APPAREL, "The official uniform of not taking things too seriously. Wear it, then go have fun.", "220 GSM combed cotton\nOversized drop-shoulder fit\nScreen-printed chest slogan\nPre-shrunk, made in Pakistan", "White:#f4f4f4,Sky:#9fb8f5"],
+  ["main-tou-chill-hun-tee", "Main Tou Chill Hun Tee", "tees", 1799, true, APPAREL, "For the calmest person in the group chat. Even when nothing is fine.", "220 GSM combed cotton\nOversized drop-shoulder fit\nScreen-printed chest slogan\nPre-shrunk, made in Pakistan", "Sky:#9fb8f5,Black:#151515"],
+  ["sab-moh-maya-hai-tee", "Sab Moh Maya Hai Tee", "tees", 1799, true, APPAREL, "Deadlines, exams, petrol prices. All of it, moh maya.", "220 GSM combed cotton\nOversized drop-shoulder fit\nScreen-printed chest slogan\nPre-shrunk, made in Pakistan", "Olive:#5b6148,Black:#151515"],
+  ["chai-pila-do-tee", "Chai Pila Do Tee", "tees", 1599, false, APPAREL, "A polite, permanent request printed on your chest. Works best around 4pm.", "220 GSM combed cotton\nOversized drop-shoulder fit\nScreen-printed chest slogan\nPre-shrunk, made in Pakistan", "Sand:#d9c7a7,White:#f4f4f4"],
+  ["bas-kar-de-pagle-tee", "Bas Kar De Pagle Tee", "tees", 1699, false, APPAREL, "For when someone is doing too much. Point at your chest, say nothing.", "220 GSM combed cotton\nOversized drop-shoulder fit\nScreen-printed chest slogan\nPre-shrunk, made in Pakistan", "Black:#151515,White:#f4f4f4"],
+  ["load-shedding-survivor-tee", "Load Shedding Survivor Tee", "tees", 1899, false, APPAREL, "You made it through another summer. You deserve a tee for it.", "220 GSM combed cotton\nOversized drop-shoulder fit\nScreen-printed chest slogan\nPre-shrunk, made in Pakistan", "White:#f4f4f4,Sand:#d9c7a7"],
+  ["kal-se-pakka-tee", "Kal Se Pakka Tee", "tees", 1599, false, APPAREL, "Gym, diet, early nights. Starting tomorrow. Definitely.", "220 GSM combed cotton\nOversized drop-shoulder fit\nScreen-printed chest slogan\nPre-shrunk, made in Pakistan", "Maroon:#6b1f2a,Black:#151515"],
 ];
 
 const articles = [
