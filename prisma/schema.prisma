@@ -18,14 +18,26 @@ model Product {
   price          Int // whole currency units (see lib/config.ts)
   compareAtPrice Int? // set higher than price to show the item as on sale
   colors         String   @default("") // swatches, "Name:#hex" comma separated, e.g. "Black:#111111,Bone:#e9e4da"
-  category       String // slug from CATEGORIES in lib/config.ts
+  category       String   @default("") // ponytail: legacy, unused since collections; kept so db push needs no data-loss flag
   images      String // one image URL per line
   sizes       String // comma separated, e.g. "S,M,L,XL"
   featured    Boolean  @default(false)
+  collections Collection[]
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
   @@index([category])
+}
+
+// Admin-managed groups shown in the store's Collections menu and shop filters.
+model Collection {
+  id          String    @id @default(cuid())
+  slug        String    @unique
+  name        String
+  description String    @default("")
+  position    Int       @default(0) // lower first
+  products    Product[]
+  createdAt   DateTime  @default(now())
 }
 
 model Article {

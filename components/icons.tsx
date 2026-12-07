@@ -71,3 +71,6 @@ export const LogoutIcon = ({ className }: P) => (
 export const PlusIcon = ({ className }: P) => (
   <svg {...base(className)}><path d="M12 5v14M5 12h14" /></svg>
 );
+export const LayersIcon = ({ className }: P) => (
+  <svg {...base(className)}><path d="m12 3 9 5-9 5-9-5 9-5Z" /><path d="m3 13 9 5 9-5" /></svg>
+);

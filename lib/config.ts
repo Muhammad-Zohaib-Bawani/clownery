@@ -30,16 +30,6 @@ export const FREE_SHIPPING_THRESHOLD = 5000;
 export const SHIPPING_FEE = 250;
 export const MAX_QTY_PER_LINE = 10;
 
-export const CATEGORIES = [
-  { slug: "hoodies", name: "Hoodies & Sweatshirts", blurb: "Heavy fleece, boxy cuts." },
-  { slug: "sweaters", name: "Sweaters & Cardigans", blurb: "Knits for cold Lahore nights." },
-  { slug: "outerwear", name: "Outerwear", blurb: "Jackets built to be lived in." },
-  { slug: "jeans", name: "Jeans", blurb: "Rigid denim, relaxed fits." },
-  { slug: "tees", name: "Tees", blurb: "Heavyweight, boxy, quietly loud." },
-  { slug: "accessories", name: "Accessories", blurb: "Caps, totes, socks." },
-  { slug: "home", name: "Home", blurb: "Mugs, candles, throws." },
-] as const;
-
 export const ORDER_STATUSES = ["Pending", "Confirmed", "Shipped", "Delivered", "Cancelled"] as const;
 
 export const PAGE_SIZE = 8;

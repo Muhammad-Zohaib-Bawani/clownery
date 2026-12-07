@@ -5,6 +5,7 @@ import "@fontsource-variable/urbanist/wght.css";
 import "@fontsource-variable/unbounded/wght.css";
 import "./globals.css";
 import { SITE } from "@/lib/config";
+import { navCollections } from "@/lib/db";
 import { CartProvider } from "@/components/cart";
 import { Footer } from "@/components/chrome";
 import { Header } from "@/components/header";
@@ -21,7 +22,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { themeColor: "#6c94f9" };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const collections = await navCollections();
   return (
     <html lang="en">
       <body className="min-h-screen">
@@ -29,11 +31,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           Skip to content
         </a>
         <CartProvider>
-          <StoreOnly><Header /></StoreOnly>
+          <StoreOnly><Header collections={collections} /></StoreOnly>
           <main id="main" className="min-h-[60vh]">
             {children}
           </main>
-          <StoreOnly><Footer /></StoreOnly>
+          <StoreOnly><Footer collections={collections} /></StoreOnly>
         </CartProvider>
         <RevealObserver />
       </body>

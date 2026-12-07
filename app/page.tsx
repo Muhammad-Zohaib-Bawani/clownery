@@ -17,8 +17,6 @@ const HERO = {
   ctaHref: "/make-your-tee",
 };
 const SECTIONS = { top: "Top selling sarcasm 🔥", fresh: "New year collection" };
-// Category shown in both home sections. Set to null to show every category.
-const HOME_CATEGORY: string | null = "tees";
 
 // Desktop positions are % of the 1280×606 Figma hero frame. Later items sit on top.
 const CHARACTERS: { src: StaticImageData; alt: string; pos: string }[] = [
@@ -35,10 +33,9 @@ function Heading({ id, children }: { id: string; children: string }) {
 }
 
 export default async function Home() {
-  const cat = HOME_CATEGORY ? { category: HOME_CATEGORY } : {};
   const [featured, latest] = await Promise.all([
-    db.product.findMany({ where: { featured: true, ...cat }, orderBy: { createdAt: "desc" }, take: 4 }),
-    db.product.findMany({ where: cat, orderBy: { createdAt: "desc" }, take: 12 }),
+    db.product.findMany({ where: { featured: true }, orderBy: { createdAt: "desc" }, take: 4 }),
+    db.product.findMany({ orderBy: { createdAt: "desc" }, take: 12 }),
   ]);
   // Top sellers: featured first, topped up with newest. New collection: newest not already shown.
   const top = [...featured, ...latest.filter((p) => !featured.some((f) => f.id === p.id))].slice(0, 4);

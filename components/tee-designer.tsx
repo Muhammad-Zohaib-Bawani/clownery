@@ -27,7 +27,7 @@ const TEXT_SIZES = [
   { label: "M", cqw: 6 },
   { label: "L", cqw: 8 },
 ];
-const BASE = { front: "/images/brand/white-tee.png", back: "/images/brand/tee-back.png" };
+const BASE = { front: "/images/brand/blank-tee-front.png", back: "/images/brand/blank-tee-back.png" };
 const MAX = 40;
 const KEY = "clownery-tee-design-v1";
 
@@ -37,7 +37,7 @@ type Design = { tee: string; shirtSize: string; front: Print; back: Print };
 
 const DEFAULT: Design = {
   tee: "#f4f4f4",
-  shirtSize: "",
+  shirtSize: SIZES[0],
   front: { text: "", ink: "#111111", size: 1 },
   back: { text: "", ink: "#111111", size: 1 },
 };
@@ -57,7 +57,7 @@ function Shirt({ side, design, className = "" }: { side: Side; design: Design; c
       {p.text && (
         <p
           dir={urdu ? "rtl" : "ltr"}
-          className={`absolute left-1/2 top-[27%] w-[40%] -translate-x-1/2 whitespace-pre-line break-words text-center ${urdu ? "leading-[1.9]" : "uppercase leading-[1.02]"}`}
+          className={`absolute left-1/2 top-[25%] w-[44%] -translate-x-1/2 whitespace-pre-line break-words text-center ${urdu ? "leading-[1.9]" : "uppercase leading-[1.02]"}`}
           style={{
             color: p.ink,
             fontFamily: urdu ? '"Sameer AA", "Noto Nastaliq Urdu", serif' : '"Aqira", "Unbounded Variable", sans-serif',
@@ -97,7 +97,7 @@ export function TeeDesigner() {
   useEffect(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(KEY) || "null");
-      if (saved?.front && saved?.back) setDesign({ ...DEFAULT, ...saved });
+      if (saved?.front && saved?.back) setDesign({ ...DEFAULT, ...saved, shirtSize: saved.shirtSize || DEFAULT.shirtSize });
     } catch {}
     setLoaded(true);
   }, []);

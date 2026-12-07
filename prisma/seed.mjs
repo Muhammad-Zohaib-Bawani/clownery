@@ -1,21 +1,16 @@
 // Adds seed products that are missing (by slug) and seeds articles when that table is empty.
 // Admin edits survive restarts. A product deleted in admin returns on restart unless removed here too.
-// Reset everything: delete prisma/dev.db and run `npm run dev` again.
 import { PrismaClient } from "@prisma/client";
 
 const db = new PrismaClient();
 
 const img = (slug) => [1, 2, 3].map((n) => `/images/products/${slug}-${n}.svg`).join("\n");
-// Tees use the real product photos from the Figma design.
-const TEE_IMAGES = { "honk-tee": ["white", "black"], "big-top-tee": ["black", "white"], "juggler-tee": ["white", "black"] };
-// Slogan tees: mockups built from the real tee photos (front in colour 1, hover in colour 2).
-const SLOGAN_TEES = new Set(["agaye-meri-jaib-bharne-tee", "mazay-kro-jao-tee", "main-tou-chill-hun-tee", "sab-moh-maya-hai-tee", "chai-pila-do-tee", "bas-kar-de-pagle-tee", "load-shedding-survivor-tee", "kal-se-pakka-tee"]);
+// Tees: real photos, black front, white front (hover), then backs.
+const TEES = new Set(["horn-slow-tee", "whole-goal-tee", "always-remember-tee"]);
 const imagesFor = (slug) =>
-  SLOGAN_TEES.has(slug)
-    ? [1, 2].map((n) => `/images/products/${slug}-${n}.webp`).join("\n")
-    : TEE_IMAGES[slug]
-      ? TEE_IMAGES[slug].map((c) => `/images/brand/${c}-tee.png`).join("\n")
-      : img(slug);
+  TEES.has(slug) ? ["black-front", "white-front", "black-back", "white-back"].map((v) => `/images/products/${slug}-${v}.webp`).join("\n") : img(slug);
+// Old tees replaced by the range above. Deleted on every seed so they don't come back.
+const REMOVED = ["honk-tee", "big-top-tee", "juggler-tee", "agaye-meri-jaib-bharne-tee", "mazay-kro-jao-tee", "main-tou-chill-hun-tee", "sab-moh-maya-hai-tee", "chai-pila-do-tee", "bas-kar-de-pagle-tee", "load-shedding-survivor-tee", "kal-se-pakka-tee"];
 const APPAREL = "S,M,L,XL";
 
 // Swatch palette (product colours, not UI colours).
@@ -24,9 +19,9 @@ const sw = (...c) => c.join(",");
 
 // [slug, name, category, price (PKR), featured, sizes, description, details, colors, compareAtPrice]
 const products = [
-  ["honk-tee", "Honk Tee", "tees", 2490, true, APPAREL, "Our signature heavyweight tee with a tiny embroidered horn at the chest. Quietly loud.", "240 GSM combed cotton\nBoxy, slightly dropped shoulder\nEmbroidered chest motif\nPre-shrunk, made in Pakistan", sw(C.black, C.bone)],
-  ["big-top-tee", "Big Top Tee", "tees", 2790, false, APPAREL, "A bold striped tent graphic across the back. Front stays clean for the serious meetings.", "240 GSM combed cotton\nScreen-printed back graphic\nRegular fit\nPre-shrunk", sw(C.bone, C.black)],
-  ["juggler-tee", "Juggler Tee", "tees", 2590, false, APPAREL, "Three balls, two hands, one tee. For people who keep a lot in the air.", "220 GSM cotton\nWater-based front print\nRegular fit\nPre-shrunk", sw(C.grey, C.black)],
+  ["horn-slow-tee", "Horn Slow, Nation Is Sleeping Tee", "tees", 1799, true, APPAREL, "A public service announcement for every rickshaw, bus and uncle on the motorway. Printed front and back.", "220 GSM combed cotton\nOversized drop-shoulder fit\nScreen-printed front and back\nPre-shrunk, made in Pakistan", "Black:#151515,White:#f4f4f4"],
+  ["whole-goal-tee", "The Whole Goal In Life Is Hole Tee", "tees", 1799, true, APPAREL, "Deep thoughts, shallow pockets. Life advice nobody asked for, printed front and back.", "220 GSM combed cotton\nOversized drop-shoulder fit\nScreen-printed front and back\nPre-shrunk, made in Pakistan", "Black:#151515,White:#f4f4f4"],
+  ["always-remember-tee", "Always Remember 1 Thing Tee", "tees", 1899, true, APPAREL, "Always remember 1 thing in life, cuz if you remember 2 you'll get confused. Red digits, zero confusion.", "220 GSM combed cotton\nOversized drop-shoulder fit\nScreen-printed front and back\nPre-shrunk, made in Pakistan", "Black:#151515,White:#f4f4f4"],
   ["nose-hoodie", "Nose Hoodie", "hoodies", 6490, true, APPAREL, "A heavyweight hoodie with a single round appliqué where your heart should be. Very serious. Very soft.", "400 GSM brushed fleece\nDouble-layer hood\nKangaroo pocket\nRibbed cuffs and hem", sw(C.black, C.grey, C.bone)],
   ["ringmaster-hoodie", "Ringmaster Hoodie", "hoodies", 6990, true, APPAREL, "Oversized, boxy and built for running the whole show from the couch.", "420 GSM brushed fleece\nOversized fit, size down for regular\nTonal embroidery\nRibbed cuffs and hem", sw(C.charcoal, C.olive)],
   ["pie-fight-zip-hoodie", "Pie Fight Zip Hoodie", "hoodies", 7490, false, APPAREL, "Full-zip hoodie with a splat print on the back. Wipe-clean attitude not included.", "380 GSM fleece\nMetal two-way zip\nSplit kangaroo pocket\nScreen-printed back", sw(C.black, C.brown), 8990],
@@ -53,14 +48,6 @@ const products = [
   ["ringleader-overshirt", "Ringleader Overshirt", "outerwear", 7490, false, APPAREL, "A heavy twill overshirt with two chest pockets. Wear it open, wear it buttoned, wear it to lead.", "Heavy cotton twill\nTwo flap chest pockets\nRelaxed fit", sw(C.olive, C.brown)],
   ["stilt-wide-leg-jeans", "Stilt Wide Leg Jeans", "jeans", 6290, false, "28,30,32,34,36", "High-rise wide leg jeans that make everyone look a little taller.", "13 oz cotton denim\nWide leg, high rise\nLong inseam, hem to fit", sw(C.ecru, C.washed)],
   ["unicycle-slim-jeans", "Unicycle Slim Jeans", "jeans", 4990, false, "28,30,32,34,36", "A slim taper with a touch of stretch for balancing acts.", "12 oz stretch denim\nSlim taper fit\nFive pockets", sw(C.indigo, C.black), 5990],
-  ["agaye-meri-jaib-bharne-tee", "Agaye Meri Jaib Bharne Tee", "tees", 1599, true, APPAREL, "For everyone who has opened their wallet and found only receipts. Says it louder than you can.", "220 GSM combed cotton\nOversized drop-shoulder fit\nScreen-printed chest slogan\nPre-shrunk, made in Pakistan", "Black:#151515,White:#f4f4f4"],
-  ["mazay-kro-jao-tee", "Mazay Kro Jao Tee", "tees", 1599, true, APPAREL, "The official uniform of not taking things too seriously. Wear it, then go have fun.", "220 GSM combed cotton\nOversized drop-shoulder fit\nScreen-printed chest slogan\nPre-shrunk, made in Pakistan", "White:#f4f4f4,Sky:#9fb8f5"],
-  ["main-tou-chill-hun-tee", "Main Tou Chill Hun Tee", "tees", 1799, true, APPAREL, "For the calmest person in the group chat. Even when nothing is fine.", "220 GSM combed cotton\nOversized drop-shoulder fit\nScreen-printed chest slogan\nPre-shrunk, made in Pakistan", "Sky:#9fb8f5,Black:#151515"],
-  ["sab-moh-maya-hai-tee", "Sab Moh Maya Hai Tee", "tees", 1799, true, APPAREL, "Deadlines, exams, petrol prices. All of it, moh maya.", "220 GSM combed cotton\nOversized drop-shoulder fit\nScreen-printed chest slogan\nPre-shrunk, made in Pakistan", "Olive:#5b6148,Black:#151515"],
-  ["chai-pila-do-tee", "Chai Pila Do Tee", "tees", 1599, false, APPAREL, "A polite, permanent request printed on your chest. Works best around 4pm.", "220 GSM combed cotton\nOversized drop-shoulder fit\nScreen-printed chest slogan\nPre-shrunk, made in Pakistan", "Sand:#d9c7a7,White:#f4f4f4"],
-  ["bas-kar-de-pagle-tee", "Bas Kar De Pagle Tee", "tees", 1699, false, APPAREL, "For when someone is doing too much. Point at your chest, say nothing.", "220 GSM combed cotton\nOversized drop-shoulder fit\nScreen-printed chest slogan\nPre-shrunk, made in Pakistan", "Black:#151515,White:#f4f4f4"],
-  ["load-shedding-survivor-tee", "Load Shedding Survivor Tee", "tees", 1899, false, APPAREL, "You made it through another summer. You deserve a tee for it.", "220 GSM combed cotton\nOversized drop-shoulder fit\nScreen-printed chest slogan\nPre-shrunk, made in Pakistan", "White:#f4f4f4,Sand:#d9c7a7"],
-  ["kal-se-pakka-tee", "Kal Se Pakka Tee", "tees", 1599, false, APPAREL, "Gym, diet, early nights. Starting tomorrow. Definitely.", "220 GSM combed cotton\nOversized drop-shoulder fit\nScreen-printed chest slogan\nPre-shrunk, made in Pakistan", "Maroon:#6b1f2a,Black:#151515"],
 ];
 
 const articles = [
@@ -153,6 +140,8 @@ Every order includes easy exchanges, so the gift can always be swapped for the r
 async function main() {
   const now = Date.now();
   // Insert products that don't exist yet (by slug). Existing rows keep admin edits; only empty colours get filled.
+  const { count: removed } = await db.product.deleteMany({ where: { slug: { in: REMOVED } } });
+  if (removed) console.log(`Removed ${removed} old products`);
   let added = 0;
   for (const [i, [slug, name, category, price, featured, sizes, description, details, colors = "", compareAtPrice = null]] of products.entries()) {
     const existing = await db.product.findUnique({ where: { slug } });

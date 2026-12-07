@@ -259,9 +259,9 @@ export function PromoForm() {
 
   if (promo)
     return (
-      <div className="flex items-center justify-between bg-neutral-100 px-3 py-2 text-sm font-medium">
+      <div className="flex items-center justify-between rounded-xl bg-white px-4 py-3 text-sm font-medium text-ink">
         <span>Code {promo.code} applied: {promo.percent}% off</span>
-        <button type="button" className="underline" onClick={() => setPromo(null)}>Remove</button>
+        <button type="button" className="text-xs font-semibold text-muted underline-offset-4 hover:text-sale hover:underline" onClick={() => setPromo(null)}>Remove</button>
       </div>
     );
 

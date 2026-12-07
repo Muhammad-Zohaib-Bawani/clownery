@@ -1,45 +1,48 @@
 import Link from "next/link";
 import { db, lines } from "@/lib/db";
 import { requireAdmin } from "@/lib/admin";
-import { CATEGORIES, formatPrice } from "@/lib/config";
+import { formatPrice } from "@/lib/config";
 import { deleteProduct } from "../../actions";
 import { ConfirmButton } from "@/components/admin-forms";
 import { Empty, PageHeader, SearchBox, td, th } from "@/components/admin-ui";
 import { PlusIcon } from "@/components/icons";
 
-export default async function AdminProducts({ searchParams }: { searchParams: Promise<{ q?: string; category?: string }> }) {
+export default async function AdminProducts({ searchParams }: { searchParams: Promise<{ q?: string; collection?: string }> }) {
   await requireAdmin();
   const sp = await searchParams;
   const q = sp.q?.trim().slice(0, 100) || undefined;
-  const category = CATEGORIES.find((c) => c.slug === sp.category)?.slug;
+  const collections = await db.collection.findMany({ select: { slug: true, name: true }, orderBy: [{ position: "asc" }, { name: "asc" }] });
+  const collection = collections.find((c) => c.slug === sp.collection)?.slug;
   const products = await db.product.findMany({
-    where: { ...(category && { category }), ...(q && { name: { contains: q, mode: "insensitive" } }) },
+    where: { ...(collection && { collections: { some: { slug: collection } } }), ...(q && { name: { contains: q, mode: "insensitive" } }) },
+    include: { collections: { select: { name: true } } },
     orderBy: { createdAt: "desc" },
   });
-  const catName = (slug: string) => CATEGORIES.find((c) => c.slug === slug)?.name ?? slug;
 
   return (
     <>
       <PageHeader title="Products" sub={`${products.length} ${products.length === 1 ? "product" : "products"}`}>
-        <SearchBox placeholder="Search products" q={q} keep={{ category }} />
+        <SearchBox placeholder="Search products" q={q} keep={{ collection }} />
         <Link href="/admin/products/new" className="btn h-10 px-4 text-sm"><PlusIcon className="h-4 w-4" /> New product</Link>
       </PageHeader>
 
-      <nav aria-label="Filter by category" className="no-scrollbar -mx-4 mb-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-        {[undefined, ...CATEGORIES.map((c) => c.slug)].map((c) => (
-          <Link key={c ?? "all"} href={{ pathname: "/admin/products", query: { ...(c && { category: c }), ...(q && { q }) } }} aria-current={c === category ? "page" : undefined} className="chip h-9 px-4">
-            {c ? catName(c) : "All"}
-          </Link>
-        ))}
-      </nav>
+      {collections.length > 0 && (
+        <nav aria-label="Filter by collection" className="no-scrollbar -mx-4 mb-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+          {[{ slug: undefined, name: "All" }, ...collections].map((c) => (
+            <Link key={c.slug ?? "all"} href={{ pathname: "/admin/products", query: { ...(c.slug && { collection: c.slug }), ...(q && { q }) } }} aria-current={c.slug === collection ? "page" : undefined} className="chip h-9 px-4">
+              {c.name}
+            </Link>
+          ))}
+        </nav>
+      )}
 
       {products.length === 0 ? (
-        <Empty action={<Link href="/admin/products/new" className="btn h-10 px-4 text-sm">Add a product</Link>}>{q || category ? "No products match this filter." : "No products yet."}</Empty>
+        <Empty action={<Link href="/admin/products/new" className="btn h-10 px-4 text-sm">Add a product</Link>}>{q || collection ? "No products match this filter." : "No products yet."}</Empty>
       ) : (
         <div className="overflow-x-auto rounded-2xl bg-white shadow-[0_1px_2px_rgba(23,18,53,0.06),0_0_0_1px_rgba(23,18,53,0.05)]">
           <table className="w-full min-w-[720px] text-sm">
             <thead className="border-b border-line bg-bone/60">
-              <tr><th className={th}>Product</th><th className={th}>Category</th><th className={th}>Price</th><th className={th}>Sizes</th><th className={`${th} text-right`}>Actions</th></tr>
+              <tr><th className={th}>Product</th><th className={th}>Collections</th><th className={th}>Price</th><th className={th}>Sizes</th><th className={`${th} text-right`}>Actions</th></tr>
             </thead>
             <tbody className="divide-y divide-line">
               {products.map((p) => (
@@ -56,7 +59,7 @@ export default async function AdminProducts({ searchParams }: { searchParams: Pr
                       </div>
                     </div>
                   </td>
-                  <td className={`${td} text-muted`}>{catName(p.category)}</td>
+                  <td className={`${td} text-muted`}>{p.collections.map((c) => c.name).join(", ") || "—"}</td>
                   <td className={`${td} whitespace-nowrap`}>
                     <span className="font-semibold">{formatPrice(p.price)}</span>
                     {p.compareAtPrice && p.compareAtPrice > p.price && <s className="ml-2 text-xs text-muted">{formatPrice(p.compareAtPrice)}</s>}

@@ -2,9 +2,8 @@
 
 import Link from "next/link";
 import { useActionState, useState } from "react";
-import type { Article, Product } from "@prisma/client";
-import { saveArticle, saveProduct, type FormState } from "@/app/admin/actions";
-import { CATEGORIES } from "@/lib/config";
+import type { Article, Collection, Product } from "@prisma/client";
+import { saveArticle, saveCollection, saveProduct, type FormState } from "@/app/admin/actions";
 
 type FieldProps = {
   name: string;
@@ -58,8 +57,13 @@ function SaveBar({ state, pending, back }: { state: FormState; pending: boolean;
 
 const splitLines = (s: string) => s.split("\n").map((x) => x.trim()).filter(Boolean);
 
-export function ProductForm({ product }: { product?: Product }) {
+/** Checked ids: echoed values after a failed save, else the saved ones. */
+const checkedIds = (state: FormState, name: string, saved: { id: string }[] = []) =>
+  new Set(state?.values ? (state.values[name] ?? "").split(",") : saved.map((x) => x.id));
+
+export function ProductForm({ product, collections }: { product?: Product & { collections: { id: string }[] }; collections: Pick<Collection, "id" | "name">[] }) {
   const [state, action, pending] = useActionState(saveProduct, null);
+  const inCollections = checkedIds(state, "collectionIds", product?.collections);
   const [images, setImages] = useState(String(state?.values?.images ?? product?.images ?? ""));
   const [colors, setColors] = useState(String(state?.values?.colors ?? product?.colors ?? ""));
   const swatches = colors.split(",").map((c) => c.split(":").map((x) => x.trim())).filter(([n, h]) => n && /^#[0-9a-f]{3,8}$/i.test(h ?? ""));
@@ -72,13 +76,7 @@ export function ProductForm({ product }: { product?: Product }) {
           <Section title="Basics">
             <div className="grid gap-5 sm:grid-cols-2">
               <Field name="name" label="Name" state={state} defaultValue={product?.name} />
-              <Field name="slug" label="Slug (URL)" state={state} defaultValue={product?.slug} hint="e.g. chai-pila-do-tee → /product/chai-pila-do-tee" />
-            </div>
-            <div>
-              <label htmlFor="category" className="label">Category</label>
-              <select id="category" name="category" defaultValue={state?.values?.category ?? product?.category ?? CATEGORIES[0].slug} className="input">
-                {CATEGORIES.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
-              </select>
+              <Field name="slug" label="Slug (URL)" state={state} defaultValue={product?.slug} hint="e.g. horn-slow-tee → /product/horn-slow-tee" />
             </div>
             <Field name="description" label="Description" rows={4} state={state} defaultValue={product?.description} />
             <Field name="details" label="Details" rows={4} state={state} defaultValue={product?.details} hint="One bullet per line." />
@@ -119,6 +117,21 @@ export function ProductForm({ product }: { product?: Product }) {
             )}
           </Section>
 
+          <Section title="Collections">
+            {collections.length === 0 ? (
+              <p className="text-sm text-muted">No collections yet. <Link href="/admin/collections/new" className="font-semibold text-brand-dark underline-offset-4 hover:underline">Create one</Link>.</p>
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                {collections.map((c) => (
+                  <label key={c.id} className="cursor-pointer">
+                    <input type="checkbox" name="collectionIds" value={c.id} defaultChecked={inCollections.has(c.id)} className="peer sr-only" />
+                    <span className="chip h-9 px-4 peer-checked:border-transparent peer-checked:bg-brand-gradient peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink">{c.name}</span>
+                  </label>
+                ))}
+              </div>
+            )}
+          </Section>
+
           <Section title="Visibility">
             <label className="flex items-start gap-3 text-sm">
               <input type="checkbox" name="featured" defaultChecked={state?.values ? state.values.featured === "on" : product?.featured} className="mt-0.5 h-5 w-5 accent-[#405793]" />
@@ -128,6 +141,53 @@ export function ProductForm({ product }: { product?: Product }) {
         </div>
       </div>
       <SaveBar state={state} pending={pending} back="/admin/products" />
+    </form>
+  );
+}
+
+type PickProduct = { id: string; name: string; image: string };
+
+export function CollectionForm({ collection, products }: { collection?: Collection & { products: { id: string }[] }; products: PickProduct[] }) {
+  const [state, action, pending] = useActionState(saveCollection, null);
+  const initial = checkedIds(state, "productIds", collection?.products);
+  const [picked, setPicked] = useState(initial.size);
+  const [filter, setFilter] = useState("");
+  const f = filter.trim().toLowerCase();
+
+  return (
+    <form action={action} noValidate>
+      {collection && <input type="hidden" name="id" value={collection.id} />}
+      <div className="grid gap-4 lg:grid-cols-[1fr_1.4fr] lg:gap-6">
+        <div className="space-y-4 lg:space-y-6">
+          <Section title="Details">
+            <Field name="name" label="Name" state={state} defaultValue={collection?.name} hint="Shown in the store's Collections menu." />
+            <Field name="slug" label="Slug (URL)" state={state} defaultValue={collection?.slug} hint="e.g. summer-drop → /shop?collection=summer-drop" />
+            <Field name="description" label="Description (optional)" rows={3} state={state} defaultValue={collection?.description} />
+            <Field name="position" label="Menu order" type="number" state={state} defaultValue={collection?.position ?? 0} hint="Lower numbers show first." />
+          </Section>
+        </div>
+        <Section title={`Products (${picked} selected)`}>
+          <label htmlFor="product-filter" className="sr-only">Filter products</label>
+          <input id="product-filter" type="search" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Filter products" className="input h-10 rounded-full text-sm" />
+          {products.length === 0 ? (
+            <p className="text-sm text-muted">No products yet.</p>
+          ) : (
+            <ul className="-mx-2 max-h-[520px] space-y-1 overflow-y-auto px-2" onChange={(e) => setPicked(e.currentTarget.querySelectorAll("input:checked").length)}>
+              {products.map((p) => (
+                // Filtered-out rows are hidden, not removed, so they still submit.
+                <li key={p.id} hidden={!!f && !p.name.toLowerCase().includes(f)}>
+                  <label className="flex cursor-pointer items-center gap-3 rounded-xl p-2 transition-colors hover:bg-bone has-[:checked]:bg-sky/40">
+                    <input type="checkbox" name="productIds" value={p.id} defaultChecked={initial.has(p.id)} className="h-5 w-5 shrink-0 accent-[#405793]" />
+                    <img src={p.image} alt="" className="h-12 w-12 shrink-0 rounded-lg bg-card object-contain p-0.5" />
+                    <span className="text-sm font-medium text-ink">{p.name}</span>
+                  </label>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Section>
+      </div>
+      <SaveBar state={state} pending={pending} back="/admin/collections" />
     </form>
   );
 }

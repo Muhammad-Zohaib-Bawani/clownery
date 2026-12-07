@@ -4,7 +4,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { CATEGORIES, SALE, SITE, waLink } from "@/lib/config";
+import { SALE, SITE, waLink } from "@/lib/config";
+import type { NavCollection } from "@/lib/db";
 import logo from "@/public/images/brand/logo.png";
 import { useCart } from "./cart";
 import { BagIcon, ChevronDown, CloseIcon, SearchIcon, UserIcon } from "./icons";
@@ -12,7 +13,7 @@ export function Logo({ className = "", priority = false }: { className?: string;
   return <Image src={logo} alt={SITE.name} priority={priority} className={`h-auto ${className}`} sizes="(min-width: 1024px) 330px, 160px" />;
 }
 
-export function Header() {
+export function Header({ collections }: { collections: NavCollection[] }) {
   const pathname = usePathname();
   const { count, ready, setOpen: openCart } = useCart();
   const [open, setOpen] = useState(false);
@@ -51,8 +52,8 @@ export function Header() {
           </button>
           <ul id="collections-menu" inert={!open} className={`glass absolute left-0 top-full z-50 mt-3 w-64 origin-top-left rounded-2xl bg-white/85 p-2 transition-[opacity,transform] duration-200 ease-(--ease-soft) ${open ? "translate-y-0 scale-100 opacity-100" : "pointer-events-none -translate-y-1 scale-[0.98] opacity-0"}`}>
             <li><Link href="/shop" className="block rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors hover:bg-white">Shop all</Link></li>
-            {CATEGORIES.map((c) => (
-              <li key={c.slug}><Link href={`/shop?category=${c.slug}`} className="block rounded-xl px-4 py-2.5 text-sm transition-colors hover:bg-white">{c.name}</Link></li>
+            {collections.map((c) => (
+              <li key={c.slug}><Link href={`/shop?collection=${c.slug}`} className="block rounded-xl px-4 py-2.5 text-sm transition-colors hover:bg-white">{c.name}</Link></li>
             ))}
             {SALE.enabled && <li><Link href={SALE.href} className="block rounded-xl px-4 py-2.5 text-sm font-semibold text-sale transition-colors hover:bg-white">Sale</Link></li>}
             <li><Link href="/make-your-tee" className="block rounded-xl px-4 py-2.5 text-sm font-semibold text-brand-dark transition-colors hover:bg-white">Make your own tee ✍️</Link></li>

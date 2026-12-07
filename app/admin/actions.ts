@@ -6,7 +6,7 @@ import { z } from "zod";
 import { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { logIn, logOut, requireAdmin } from "@/lib/admin";
-import { CATEGORIES, ORDER_STATUSES } from "@/lib/config";
+import { ORDER_STATUSES } from "@/lib/config";
 import { fieldErrors } from "@/lib/validation";
 
 export type FormState = { message?: string; errors?: Record<string, string>; values?: Record<string, string> } | null;
@@ -46,7 +46,6 @@ const productSchema = z.object({
   name: z.string().trim().min(2, "Name is required.").max(100),
   slug,
   price: z.coerce.number({ error: "Price must be a number." }).int("Use a whole number.").min(1, "Price must be above 0.").max(10_000_000),
-  category: z.enum(CATEGORIES.map((c) => c.slug) as [string, ...string[]], { error: "Pick a category." }),
   description: z.string().trim().min(10, "Write at least a sentence.").max(3000),
   details: z.string().trim().max(3000).default(""),
   sizes: z
@@ -73,6 +72,13 @@ const productSchema = z.object({
     .refine((s) => !s || s.split(",").every((c) => /^[^:,]{1,40}:#[0-9a-fA-F]{3,8}$/.test(c.trim())), "Use Name:#hex pairs, e.g. Black:#151515,Bone:#e9e4da"),
 }).refine((d) => d.compareAtPrice == null || d.compareAtPrice > d.price, { path: ["compareAtPrice"], message: "Must be higher than the price (or leave empty)." });
 
+const collectionSchema = z.object({
+  name: z.string().trim().min(2, "Name is required.").max(60),
+  slug,
+  description: z.string().trim().max(300).default(""),
+  position: z.coerce.number({ error: "Order must be a number." }).int().min(0).max(999).default(0),
+});
+
 const articleSchema = z.object({
   title: z.string().trim().min(5, "Title is required.").max(200),
   slug,
@@ -87,17 +93,19 @@ const articleSchema = z.object({
 async function save<T extends z.ZodType>(
   schema: T,
   form: FormData,
-  write: (data: z.output<T>, id: string | null) => Promise<unknown>,
+  write: (data: z.output<T>, id: string | null, form: FormData) => Promise<unknown>,
   back: string,
 ): Promise<FormState> {
   await requireAdmin();
-  const raw = Object.fromEntries(form) as Record<string, string>;
+  // Repeated fields (checkbox lists) are joined with commas so they can be echoed back.
+  const raw: Record<string, string> = {};
+  for (const [k, v] of form) if (typeof v === "string") raw[k] = k in raw ? `${raw[k]},${v}` : v;
   const parsed = schema.safeParse(raw);
   // values are echoed back because React resets the form after every action
   if (!parsed.success) return { message: "Please fix the errors below.", errors: fieldErrors(parsed.error), values: raw };
   const id = (form.get("id") as string) || null;
   try {
-    await write(parsed.data, id);
+    await write(parsed.data, id, form);
   } catch (e) {
     if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002")
       return { message: "That slug is already used.", errors: { slug: "Slug must be unique." }, values: raw };
@@ -108,8 +116,32 @@ async function save<T extends z.ZodType>(
   redirect(back);
 }
 
+/** Ids from a checkbox list, e.g. <input type="checkbox" name="collectionIds" value={id}>. */
+const ids = (form: FormData, name: string) =>
+  form.getAll(name).filter((v): v is string => typeof v === "string" && v.length > 0 && v.length <= 50).slice(0, 500).map((id) => ({ id }));
+
 export async function saveProduct(_prev: FormState, form: FormData) {
-  return save(productSchema, form, (data, id) => (id ? db.product.update({ where: { id }, data }) : db.product.create({ data })), "/admin/products");
+  return save(productSchema, form, (data, id, f) => {
+    const collections = ids(f, "collectionIds");
+    return id
+      ? db.product.update({ where: { id }, data: { ...data, collections: { set: collections } } })
+      : db.product.create({ data: { ...data, collections: { connect: collections } } });
+  }, "/admin/products");
+}
+
+export async function saveCollection(_prev: FormState, form: FormData) {
+  return save(collectionSchema, form, (data, id, f) => {
+    const products = ids(f, "productIds");
+    return id
+      ? db.collection.update({ where: { id }, data: { ...data, products: { set: products } } })
+      : db.collection.create({ data: { ...data, products: { connect: products } } });
+  }, "/admin/collections");
+}
+
+export async function deleteCollection(form: FormData) {
+  await requireAdmin();
+  await db.collection.deleteMany({ where: { id: String(form.get("id")) } });
+  revalidatePath("/", "layout");
 }
 
 export async function saveArticle(_prev: FormState, form: FormData) {

@@ -35,3 +35,7 @@ export function cardView(p: Product) {
   };
 }
 export type CardProduct = ReturnType<typeof cardView>;
+
+/** Collections for store navigation, in admin-set order. */
+export const navCollections = () => db.collection.findMany({ select: { slug: true, name: true }, orderBy: [{ position: "asc" }, { name: "asc" }] });
+export type NavCollection = Awaited<ReturnType<typeof navCollections>>[number];

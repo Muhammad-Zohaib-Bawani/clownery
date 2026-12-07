@@ -6,12 +6,15 @@ import { ProductForm } from "@/components/admin-forms";
 
 export default async function EditProduct({ params }: { params: Promise<{ id: string }> }) {
   await requireAdmin();
-  const product = await db.product.findUnique({ where: { id: (await params).id } });
+  const [product, collections] = await Promise.all([
+    db.product.findUnique({ where: { id: (await params).id }, include: { collections: { select: { id: true } } } }),
+    db.collection.findMany({ select: { id: true, name: true }, orderBy: [{ position: "asc" }, { name: "asc" }] }),
+  ]);
   if (!product) notFound();
   return (
     <>
       <PageHeader title={`Edit ${product.name}`} back={{ href: "/admin/products", label: "Products" }} />
-      <ProductForm product={product} />
+      <ProductForm product={product} collections={collections} />
     </>
   );
 }

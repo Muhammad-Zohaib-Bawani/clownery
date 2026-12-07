@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BoxIcon, DocIcon, HomeIcon, TagIcon } from "./icons";
+import { BoxIcon, DocIcon, HomeIcon, LayersIcon, TagIcon } from "./icons";
 
 const ITEMS = [
   { href: "/admin", label: "Dashboard", Icon: HomeIcon },
   { href: "/admin/orders", label: "Orders", Icon: BoxIcon },
   { href: "/admin/products", label: "Products", Icon: TagIcon },
+  { href: "/admin/collections", label: "Collections", Icon: LayersIcon },
   { href: "/admin/articles", label: "Journal", Icon: DocIcon },
 ];
 

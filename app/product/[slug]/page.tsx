@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
-import { CATEGORIES, CURRENCY, FREE_SHIPPING_THRESHOLD, SHIPPING_FEE, SITE, formatPrice } from "@/lib/config";
+import { CURRENCY, FREE_SHIPPING_THRESHOLD, SHIPPING_FEE, SITE, formatPrice } from "@/lib/config";
 import { cardView, db, productView } from "@/lib/db";
 import { ProductGrid, discount } from "@/components/product-card";
 import { BuyBox, Gallery } from "@/components/product-client";
@@ -10,8 +10,8 @@ import { BuyBox, Gallery } from "@/components/product-client";
 type Params = { params: Promise<{ slug: string }> };
 
 const getProduct = cache(async (slug: string) => {
-  const p = await db.product.findUnique({ where: { slug } });
-  return p && productView(p);
+  const p = await db.product.findUnique({ where: { slug }, include: { collections: { select: { id: true, slug: true, name: true }, orderBy: { position: "asc" } } } });
+  return p && { ...productView(p), collections: p.collections };
 });
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
@@ -28,8 +28,13 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 export default async function ProductPage({ params }: Params) {
   const p = await getProduct((await params).slug);
   if (!p) notFound();
-  const related = await db.product.findMany({ where: { category: p.category, NOT: { id: p.id } }, take: 4, orderBy: { createdAt: "desc" } });
-  const cat = CATEGORIES.find((c) => c.slug === p.category);
+  const cat = p.collections[0];
+  // Same collection first; products in no collection fall back to the newest.
+  const related = await db.product.findMany({
+    where: { NOT: { id: p.id }, ...(p.collections.length && { collections: { some: { id: { in: p.collections.map((c) => c.id) } } } }) },
+    take: 4,
+    orderBy: { createdAt: "desc" },
+  });
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -63,7 +68,7 @@ export default async function ProductPage({ params }: Params) {
       <nav aria-label="Breadcrumb" className="mb-5 text-xs font-medium text-muted sm:mb-8">
         <Link href="/" className="hover:text-ink">Home</Link> <span aria-hidden>/</span>{" "}
         <Link href="/shop" className="hover:text-ink">Shop</Link>
-        {cat && <> <span aria-hidden>/</span> <Link href={`/shop?category=${cat.slug}`} className="hover:text-ink">{cat.name}</Link></>}
+        {cat && <> <span aria-hidden>/</span> <Link href={`/shop?collection=${cat.slug}`} className="hover:text-ink">{cat.name}</Link></>}
       </nav>
 
       <div className="grid gap-8 lg:grid-cols-[1.15fr_1fr] lg:gap-14">
@@ -138,7 +143,7 @@ export default async function ProductPage({ params }: Params) {
         <section className="mt-16 sm:mt-24" aria-labelledby="related-h">
           <div className="mb-8 flex items-end justify-between gap-4 sm:mb-12">
             <h2 id="related-h" className="h-section text-ink">You might also like</h2>
-            {cat && <Link href={`/shop?category=${cat.slug}`} className="text-sm font-semibold text-brand-dark underline-offset-4 hover:underline">View all</Link>}
+            {cat && <Link href={`/shop?collection=${cat.slug}`} className="text-sm font-semibold text-brand-dark underline-offset-4 hover:underline">View all</Link>}
           </div>
           <ProductGrid products={related.map(cardView)} />
         </section>

@@ -1,10 +1,10 @@
 import Image from "next/image";
 import Link from "next/link";
-import { CATEGORIES, SITE, waLink } from "@/lib/config";
+import { SITE, waLink } from "@/lib/config";
+import type { NavCollection } from "@/lib/db";
 import guineaPig from "@/public/images/brand/guinea-pig.png";
 import { Logo } from "./header";
 
-const SHOP_LINKS = [{ href: "/shop", label: "Shop all" }, ...CATEGORIES.slice(0, 6).map((c) => ({ href: `/shop?category=${c.slug}`, label: c.name }))];
 const HELP_LINKS = [
   { href: "/account", label: "Track your order" },
   { href: "/shipping-returns", label: "Shipping & returns" },
@@ -21,14 +21,15 @@ const ICONS = [
   { href: `mailto:${SITE.email}`, label: `Email ${SITE.email}`, src: "/images/brand/mail.svg" },
 ];
 
-export function Footer() {
+export function Footer({ collections }: { collections: NavCollection[] }) {
+  const shopLinks = [{ href: "/shop", label: "Shop all" }, ...collections.slice(0, 6).map((c) => ({ href: `/shop?collection=${c.slug}`, label: c.name }))];
   const a = "uppercase text-[#1e1e1e] underline-offset-4 hover:underline";
   return (
     <footer className="relative mt-16 overflow-hidden bg-paper sm:mt-[72px]">
       <div className="relative mx-auto max-w-[1280px] px-6 sm:px-[70px]">
         <nav aria-label="Footer" className="grid max-w-[560px] grid-cols-2 gap-8 pt-16 text-sm leading-[1.39] sm:pt-[133px] sm:text-lg">
           <ul className="space-y-3.5">
-            {SHOP_LINKS.map((l) => <li key={l.href}><Link href={l.href} className={a}>{l.label}</Link></li>)}
+            {shopLinks.map((l) => <li key={l.href}><Link href={l.href} className={a}>{l.label}</Link></li>)}
           </ul>
           <ul className="space-y-3.5 text-right">
             {HELP_LINKS.map((l) => <li key={l.href}><Link href={l.href} className={a}>{l.label}</Link></li>)}

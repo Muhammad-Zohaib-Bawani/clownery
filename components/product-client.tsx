@@ -72,7 +72,7 @@ export function Gallery({ images, name, badge }: { images: string[]; name: strin
 export function BuyBox({ product }: { product: { id: string; slug: string; name: string; price: number; image: string; sizes: string[] } }) {
   const { add } = useCart();
   const single = product.sizes.length === 1;
-  const [size, setSize] = useState(single ? product.sizes[0] : "");
+  const [size, setSize] = useState(product.sizes[0] ?? "");
   const [qty, setQty] = useState(1);
   const [error, setError] = useState("");
   const [added, setAdded] = useState(false);
