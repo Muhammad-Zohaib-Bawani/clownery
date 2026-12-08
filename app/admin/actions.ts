@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { nextFree, slugify } from "@/lib/slug";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { Prisma } from "@prisma/client";
@@ -34,17 +35,10 @@ export async function updateOrderStatus(form: FormData) {
   revalidatePath("/admin/orders", "layout");
 }
 
-const slug = z
-  .string()
-  .trim()
-  .min(2, "Slug is required.")
-  .max(100)
-  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Use lowercase letters, numbers and dashes only.");
 const imagePath = z.string().regex(/^(\/|https?:\/\/)\S+$/, "Each image must be a /path or an http(s) URL.");
 
 const productSchema = z.object({
   name: z.string().trim().min(2, "Name is required.").max(100),
-  slug,
   price: z.coerce.number({ error: "Price must be a number." }).int("Use a whole number.").min(1, "Price must be above 0.").max(10_000_000),
   description: z.string().trim().min(10, "Write at least a sentence.").max(3000),
   details: z.string().trim().max(3000).default(""),
@@ -54,34 +48,50 @@ const productSchema = z.object({
     .min(1, "Add at least one size, e.g. One Size.")
     .max(200)
     .transform((s) => s.split(",").map((x) => x.trim()).filter(Boolean).join(",")),
-  images: z
+  front: z.string().trim().min(1, "Add the front image.").pipe(imagePath),
+  back: z.string().trim().pipe(z.union([z.literal(""), imagePath])).default(""),
+  // Sent by the colour editor as one JSON field: [{ name, hex, images }].
+  colorways: z
     .string()
-    .transform((s) => s.split("\n").map((x) => x.trim()).filter(Boolean))
-    .pipe(z.array(imagePath).min(1, "Add at least one image.").max(10))
-    .transform((a) => a.join("\n")),
+    .default("[]")
+    .transform((s, ctx) => {
+      try {
+        return JSON.parse(s) as unknown;
+      } catch {
+        ctx.addIssue({ code: "custom", message: "Colours could not be read." });
+        return z.NEVER;
+      }
+    })
+    .pipe(
+      z
+        .array(
+          z.object({
+            name: z.string().trim().min(1, "Every colour needs a name.").max(40),
+            hex: z.string().regex(/^#[0-9a-fA-F]{6}$/, "Pick a colour."),
+            images: z.array(z.string().trim()).transform((a) => a.filter(Boolean)).pipe(z.array(imagePath).max(10, "Max 10 images per colour.")),
+          }),
+        )
+        .max(20)
+        .refine((a) => new Set(a.map((c) => c.name.toLowerCase())).size === a.length, "Two colours have the same name."),
+    ),
   featured: z.preprocess((v) => v === "on", z.boolean()),
   compareAtPrice: z.preprocess(
     (v) => (v === "" || v == null ? null : Number(v)),
     z.number({ error: "Compare-at price must be a number." }).int().min(1).max(10_000_000).nullable(),
   ),
-  colors: z
-    .string()
-    .trim()
-    .max(500)
-    .default("")
-    .refine((s) => !s || s.split(",").every((c) => /^[^:,]{1,40}:#[0-9a-fA-F]{3,8}$/.test(c.trim())), "Use Name:#hex pairs, e.g. Black:#151515,Bone:#e9e4da"),
-}).refine((d) => d.compareAtPrice == null || d.compareAtPrice > d.price, { path: ["compareAtPrice"], message: "Must be higher than the price (or leave empty)." });
+})
+  .refine((d) => d.compareAtPrice == null || d.compareAtPrice > d.price, { path: ["compareAtPrice"], message: "Must be higher than the price (or leave empty)." })
+  // colors: "" retires the legacy swatch list once colorways are saved.
+  .transform(({ front, back, ...d }) => ({ ...d, images: [front, back].filter(Boolean).join("\n"), colors: "" }));
 
 const collectionSchema = z.object({
   name: z.string().trim().min(2, "Name is required.").max(60),
-  slug,
   description: z.string().trim().max(300).default(""),
   position: z.coerce.number({ error: "Order must be a number." }).int().min(0).max(999).default(0),
 });
 
 const articleSchema = z.object({
   title: z.string().trim().min(5, "Title is required.").max(200),
-  slug,
   excerpt: z.string().trim().min(10, "Write a short excerpt.").max(400),
   body: z.string().trim().min(20, "Body is too short.").max(50_000),
   coverImage: imagePath,
@@ -108,12 +118,19 @@ async function save<T extends z.ZodType>(
     await write(parsed.data, id, form);
   } catch (e) {
     if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002")
-      return { message: "That slug is already used.", errors: { slug: "Slug must be unique." }, values: raw };
+      return { message: "Something with this name was just saved. Please try again.", values: raw };
     console.error(e);
     return { message: "Could not save. Please try again.", values: raw };
   }
   revalidatePath("/", "layout");
   redirect(back);
+}
+
+// Slug is made from the name on create and never changes after, so live URLs and saved carts keep working.
+// ponytail: a race between two creates with the same name hits the unique index (P2002) and asks to retry.
+async function uniqueSlug(text: string, taken: (prefix: string) => Promise<{ slug: string }[]>) {
+  const base = slugify(text);
+  return nextFree(base, (await taken(base)).map((r) => r.slug));
 }
 
 /** Ids from a checkbox list, e.g. <input type="checkbox" name="collectionIds" value={id}>. */
@@ -125,7 +142,8 @@ export async function saveProduct(_prev: FormState, form: FormData) {
     const collections = ids(f, "collectionIds");
     return id
       ? db.product.update({ where: { id }, data: { ...data, collections: { set: collections } } })
-      : db.product.create({ data: { ...data, collections: { connect: collections } } });
+      : uniqueSlug(data.name, (p) => db.product.findMany({ where: { slug: { startsWith: p } }, select: { slug: true } })).then((slug) =>
+          db.product.create({ data: { ...data, slug, collections: { connect: collections } } }));
   }, "/admin/products");
 }
 
@@ -134,7 +152,8 @@ export async function saveCollection(_prev: FormState, form: FormData) {
     const products = ids(f, "productIds");
     return id
       ? db.collection.update({ where: { id }, data: { ...data, products: { set: products } } })
-      : db.collection.create({ data: { ...data, products: { connect: products } } });
+      : uniqueSlug(data.name, (p) => db.collection.findMany({ where: { slug: { startsWith: p } }, select: { slug: true } })).then((slug) =>
+          db.collection.create({ data: { ...data, slug, products: { connect: products } } }));
   }, "/admin/collections");
 }
 
@@ -145,7 +164,11 @@ export async function deleteCollection(form: FormData) {
 }
 
 export async function saveArticle(_prev: FormState, form: FormData) {
-  return save(articleSchema, form, (data, id) => (id ? db.article.update({ where: { id }, data }) : db.article.create({ data })), "/admin/articles");
+  return save(articleSchema, form, async (data, id) =>
+    id
+      ? db.article.update({ where: { id }, data })
+      : db.article.create({ data: { ...data, slug: await uniqueSlug(data.title, (p) => db.article.findMany({ where: { slug: { startsWith: p } }, select: { slug: true } })) } }),
+  "/admin/articles");
 }
 
 export async function deleteProduct(form: FormData) {

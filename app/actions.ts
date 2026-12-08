@@ -1,10 +1,10 @@
 "use server";
 
 import { randomInt } from "node:crypto";
-import { db, csv, lines } from "@/lib/db";
+import { db, colorways, csv, lines } from "@/lib/db";
 import { computeTotals } from "@/lib/pricing";
 import { promoPercent } from "@/lib/promos";
-import { cartItemsSchema, checkoutSchema, emailSchema, fieldErrors } from "@/lib/validation";
+import { cartItemsSchema, checkoutSchema, fieldErrors } from "@/lib/validation";
 
 export async function applyPromo(code: unknown) {
   if (typeof code !== "string" || code.length > 20) return null;
@@ -19,16 +19,6 @@ export async function refreshCart(ids: unknown) {
   return Object.fromEntries(
     products.map((p) => [p.id, { name: p.name, price: p.price, slug: p.slug, image: lines(p.images)[0] ?? "" }]),
   );
-}
-
-export type SubscribeState = { ok: boolean; message: string } | null;
-
-export async function subscribe(_prev: SubscribeState, form: FormData): Promise<SubscribeState> {
-  const parsed = emailSchema.safeParse(form.get("email") ?? "");
-  if (!parsed.success) return { ok: false, message: parsed.error.issues[0].message };
-  const email = parsed.data.toLowerCase();
-  await db.subscriber.upsert({ where: { email }, update: {}, create: { email } });
-  return { ok: true, message: "You're in. Expect fewer emails than jokes." };
 }
 
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -55,7 +45,10 @@ export async function placeOrder(input: { customer: unknown; items: unknown; pro
     const p = byId.get(item.productId);
     if (!p) return { ok: false, message: "An item in your cart is no longer available. Please review your cart." };
     if (!csv(p.sizes).includes(item.size)) return { ok: false, message: `Size ${item.size} is not available for ${p.name}.` };
-    orderLines.push({ productId: p.id, slug: p.slug, name: p.name, size: item.size, price: p.price, quantity: item.quantity });
+    const colors = colorways(p).map((c) => c.name);
+    if (colors.length ? !colors.includes(item.color) : item.color)
+      return { ok: false, message: `Please pick an available colour for ${p.name} (remove it from your cart and add it again).` };
+    orderLines.push({ productId: p.id, slug: p.slug, name: p.name, size: item.size, color: item.color, price: p.price, quantity: item.quantity });
   }
 
   const promoCode = typeof input.promoCode === "string" && promoPercent(input.promoCode) ? input.promoCode.trim().toUpperCase() : null;

@@ -13,13 +13,13 @@ npm install
 npm run dev        # http://localhost:3000
 ```
 
-`npm run dev` creates the tables in Supabase and seeds 29 products and 4 articles. The seed only inserts products that are missing (by slug), so admin edits are kept across restarts.
+First time (and after changing `prisma/schema.prisma`): `npm run db:push` creates or updates the tables in Supabase. There is no seed data: add products, collections and articles in `/admin`.
 
 Production: `npm run build && npm start`.
 
-Reset all data: `npx prisma db push --force-reset`, then `npm run dev`.
+Reset all data: `npx prisma db push --force-reset` (deletes everything).
 
-Tests: `npm test` (pricing check).
+Tests: `npm test` (pricing and slug checks).
 
 ## Environment variables (`.env`)
 
@@ -51,7 +51,7 @@ Go to `/admin` and log in with `ADMIN_PASSWORD`.
 | Home page headline, CTA, section titles, mascot positions | top of `app/page.tsx` (`HERO`, `SECTIONS`, `CHARACTERS`) |
 | Top Selling section | mark products **Featured** in admin (topped up with newest) |
 | Promo codes | `lib/promos.ts` (server only, never sent to the browser) |
-| Products, sale prices, colour swatches | Admin panel (Compare-at price, Colour swatches `Name:#hex`), or `prisma/seed.mjs` |
+| Products, sale prices, colours | Admin panel (Compare-at price; Colours: name, swatch and that colour's photos) |
 | Colours (blue gradient, card blue), radius, fonts, buttons | `app/globals.css` → `@theme` tokens, `--brand-gradient`, `@layer components` |
 | Fonts | Montserrat (UI), Urbanist (product cards), Unbounded (headlines, free stand-in for Akira Expanded), self-hosted via `@fontsource`, imported in `app/layout.tsx` |
 | Logo, mascots, tee photos, footer icons | `public/images/brand/` (overwrite with same names) |
@@ -60,13 +60,13 @@ Go to `/admin` and log in with `ADMIN_PASSWORD`.
 
 ### Images
 
-Placeholders live in `public/images/` (products are 3:4 portrait, 900×1200; hero and banners are wide). Image 1 is the main shot, image 2 shows on hover. To replace one, overwrite the file with the same name, or upload new files to `public/images/products/` and list their paths (one per line) in the product's **Images** field in admin. Full `https://` URLs also work. Any format the browser supports is fine (JPG, PNG, WebP, SVG).
+Placeholders live in `public/images/` (products are 3:4 portrait, 900×1200; hero and banners are wide). Each product has a **Front** image (main shot) and an optional **Back** image (shows on hover), plus per-colour photos shown on the product page when that colour is picked. Upload files to `public/images/products/` and enter their paths in admin. Full `https://` URLs also work. Any format the browser supports is fine (JPG, PNG, WebP, SVG).
 
 ## Deploy on Vercel
 
 1. Import the GitHub repo in Vercel.
 2. Add the environment variables `DATABASE_URL`, `DIRECT_URL`, `ADMIN_PASSWORD` (strong, new) and `NEXT_PUBLIC_SITE_URL` (your live URL).
-3. Deploy. The build creates the tables and seeds the data if missing.
+3. Deploy. The build runs `prisma db push`, so new tables and columns are created automatically.
 
 ## How it works
 

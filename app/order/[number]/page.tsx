@@ -76,7 +76,7 @@ export default async function OrderPage({ params }: { params: Promise<{ number: 
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="line-clamp-2 font-card text-[15px] font-semibold leading-tight text-navy">{i.name}</p>
-                  <p className="mt-0.5 text-xs text-muted">Size {i.size}</p>
+                  <p className="mt-0.5 text-xs text-muted">{[i.color, `Size ${i.size}`].filter(Boolean).join(" · ")}</p>
                 </div>
                 <p className="shrink-0 font-card font-black text-navy">{formatPrice(i.price * i.quantity)}</p>
               </li>

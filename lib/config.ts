@@ -6,8 +6,8 @@ export const SITE = {
     "Clownery is a Pakistani streetwear label making heavyweight hoodies, sweaters, outerwear and denim for Lahore, Karachi and Islamabad. Cash on Delivery nationwide.",
   url: (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/$/, ""),
   email: "hello@clownery.example",
-  phone: "+92 300 0000000",
-  whatsapp: "923000000000", // digits only, used for wa.me links
+  phone: "+92 322 2788793",
+  whatsapp: "923222788793", // digits only, used for wa.me links
   address: "Lahore, Pakistan",
   social: {
     instagram: "https://instagram.com/",

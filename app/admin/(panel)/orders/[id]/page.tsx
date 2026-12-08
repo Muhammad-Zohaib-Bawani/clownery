@@ -55,7 +55,7 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
           <ul className="divide-y divide-line">
             {order.items.map((i) => (
               <li key={i.id} className="flex justify-between gap-3 py-3 text-sm">
-                <span><span className="font-medium text-ink">{i.name}</span><br /><span className="text-muted">Size {i.size} · {formatPrice(i.price)} × {i.quantity}</span></span>
+                <span><span className="font-medium text-ink">{i.name}</span><br /><span className="text-muted">{i.color && `${i.color} · `}Size {i.size} · {formatPrice(i.price)} × {i.quantity}</span></span>
                 <span className="font-semibold">{formatPrice(i.price * i.quantity)}</span>
               </li>
             ))}

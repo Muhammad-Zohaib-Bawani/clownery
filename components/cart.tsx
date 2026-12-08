@@ -14,8 +14,13 @@ export type CartLine = {
   image: string;
   price: number; // display only; the server recomputes from the database
   size: string;
+  color?: string; // "" or missing for products without colours (and carts saved before colours existed)
   quantity: number;
 };
+
+/** Same product, size and colour = same cart line. */
+const same = (a: CartLine, b: CartLine) => a.productId === b.productId && a.size === b.size && (a.color ?? "") === (b.color ?? "");
+const lineKey = (l: CartLine) => `${l.productId}|${l.size}|${l.color ?? ""}`;
 type Promo = { code: string; percent: number } | null;
 
 type CartCtx = {
@@ -27,8 +32,8 @@ type CartCtx = {
   open: boolean;
   setOpen: (v: boolean) => void;
   add: (line: CartLine) => void;
-  setQty: (productId: string, size: string, qty: number) => void;
-  remove: (productId: string, size: string) => void;
+  setQty: (line: CartLine, qty: number) => void;
+  remove: (line: CartLine) => void;
   clear: () => void;
   setPromo: (p: Promo) => void;
 };
@@ -62,7 +67,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       refreshCart(initial.map((l) => l.productId))
         .then((fresh) =>
           setLines((cur) =>
-            cur.filter((l) => fresh[l.productId]).map((l) => ({ ...l, ...fresh[l.productId] })),
+            // a coloured line keeps its colour's photo
+            cur.filter((l) => fresh[l.productId]).map((l) => ({ ...l, ...fresh[l.productId], image: l.color ? l.image : fresh[l.productId].image })),
           ),
         )
         .catch(() => {});
@@ -75,7 +81,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   const add = useCallback((line: CartLine) => {
     setLines((cur) => {
-      const i = cur.findIndex((l) => l.productId === line.productId && l.size === line.size);
+      const i = cur.findIndex((l) => same(l, line));
       if (i === -1) return [...cur, { ...line, quantity: Math.min(line.quantity, MAX_QTY_PER_LINE) }];
       const next = [...cur];
       next[i] = { ...next[i], quantity: Math.min(next[i].quantity + line.quantity, MAX_QTY_PER_LINE) };
@@ -84,13 +90,13 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     setOpen(true);
   }, []);
 
-  const setQty = useCallback((productId: string, size: string, qty: number) => {
+  const setQty = useCallback((line: CartLine, qty: number) => {
     const q = Math.max(1, Math.min(MAX_QTY_PER_LINE, Math.floor(qty) || 1));
-    setLines((cur) => cur.map((l) => (l.productId === productId && l.size === size ? { ...l, quantity: q } : l)));
+    setLines((cur) => cur.map((l) => (same(l, line) ? { ...l, quantity: q } : l)));
   }, []);
 
-  const remove = useCallback((productId: string, size: string) => {
-    setLines((cur) => cur.filter((l) => !(l.productId === productId && l.size === size)));
+  const remove = useCallback((line: CartLine) => {
+    setLines((cur) => cur.filter((l) => !same(l, line)));
   }, []);
 
   const clear = useCallback(() => {
@@ -215,7 +221,7 @@ export function CartLines({ compact = false }: { compact?: boolean }) {
   return (
     <ul className="space-y-3">
       {lines.map((l) => (
-        <li key={l.productId + l.size} className="flex gap-4 rounded-2xl p-1">
+        <li key={lineKey(l)} className="flex gap-4 rounded-2xl p-1">
           <Link href={`/product/${l.slug}`} className="shrink-0 overflow-hidden rounded-2xl bg-card p-1.5">
             <img src={l.image} alt="" className={compact ? "h-20 w-20 object-contain" : "h-28 w-28 object-contain"} />
           </Link>
@@ -223,13 +229,13 @@ export function CartLines({ compact = false }: { compact?: boolean }) {
             <div className="flex justify-between gap-2">
               <div className="min-w-0">
                 <Link href={`/product/${l.slug}`} className="line-clamp-2 font-card text-[15px] font-semibold leading-tight text-navy hover:underline">{l.name}</Link>
-                <p className="mt-0.5 text-xs text-muted">Size {l.size}</p>
+                <p className="mt-0.5 text-xs text-muted">{variantLabel(l)}</p>
               </div>
               <p className="shrink-0 font-card font-black text-navy">{formatPrice(l.price * l.quantity)}</p>
             </div>
             <div className="mt-auto flex items-center justify-between">
-              <QtyStepper value={l.quantity} onChange={(q) => setQty(l.productId, l.size, q)} label={`Quantity for ${l.name}, size ${l.size}`} />
-              <button type="button" onClick={() => remove(l.productId, l.size)} className="rounded-full px-2 py-1 text-xs font-semibold text-muted transition-colors hover:bg-red-50 hover:text-sale">
+              <QtyStepper value={l.quantity} onChange={(q) => setQty(l, q)} label={`Quantity for ${l.name}, ${variantLabel(l)}`} />
+              <button type="button" onClick={() => remove(l)} className="rounded-full px-2 py-1 text-xs font-semibold text-muted transition-colors hover:bg-red-50 hover:text-sale">
                 Remove<span className="sr-only"> {l.name}</span>
               </button>
             </div>
@@ -239,6 +245,9 @@ export function CartLines({ compact = false }: { compact?: boolean }) {
     </ul>
   );
 }
+
+/** "Black · Size M" (also used for order items) */
+export const variantLabel = (l: { size: string; color?: string }) => [l.color, `Size ${l.size}`].filter(Boolean).join(" · ");
 
 export function QtyStepper({ value, onChange, label, large = false }: { value: number; onChange: (n: number) => void; label: string; large?: boolean }) {
   const b = `${large ? "w-11" : "w-8"} flex items-center justify-center rounded-full text-lg text-ink transition-colors hover:bg-white disabled:opacity-30 disabled:hover:bg-transparent`;

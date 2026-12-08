@@ -1,11 +1,29 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { createContext, useContext, useRef, useState } from "react";
 import { waLink } from "@/lib/config";
+import type { Colorway } from "@/lib/colorways";
 import { QtyStepper, useCart } from "./cart";
 import { ChevronLeft, ChevronRight, WhatsAppIcon } from "./icons";
 
-export function Gallery({ images, name, badge }: { images: string[]; name: string; badge?: string }) {
+// Picked colour, shared by the gallery (left column) and the buy box (right column).
+const ColorCtx = createContext<{ color: string; setColor: (c: string) => void }>({ color: "", setColor: () => {} });
+
+export function ColorProvider({ initial, children }: { initial: string; children: React.ReactNode }) {
+  const [color, setColor] = useState(initial);
+  return <ColorCtx.Provider value={{ color, setColor }}>{children}</ColorCtx.Provider>;
+}
+
+/** Shows the picked colour's photos, or the default front/back until a colour with photos is picked. */
+export function Gallery({ images, colorways, name, badge }: { images: string[]; colorways: Colorway[]; name: string; badge?: string }) {
+  const { color } = useContext(ColorCtx);
+  const own = colorways.find((c) => c.name === color)?.images;
+  const shown = own?.length ? own : images;
+  // key resets the slide index to the first photo on colour change
+  return <Slides key={shown.join()} images={shown} name={color ? `${name} in ${color}` : name} badge={badge} />;
+}
+
+function Slides({ images, name, badge }: { images: string[]; name: string; badge?: string }) {
   const [i, setI] = useState(0);
   const touch = useRef<number | null>(null);
   const n = images.length;
@@ -69,8 +87,10 @@ export function Gallery({ images, name, badge }: { images: string[]; name: strin
   );
 }
 
-export function BuyBox({ product }: { product: { id: string; slug: string; name: string; price: number; image: string; sizes: string[] } }) {
+export function BuyBox({ product }: { product: { id: string; slug: string; name: string; price: number; image: string; sizes: string[]; colorways: Colorway[] } }) {
   const { add } = useCart();
+  const { color, setColor } = useContext(ColorCtx);
+  const [colorError, setColorError] = useState("");
   const single = product.sizes.length === 1;
   const [size, setSize] = useState(product.sizes[0] ?? "");
   const [qty, setQty] = useState(1);
@@ -82,13 +102,31 @@ export function BuyBox({ product }: { product: { id: string; slug: string; name:
       className="space-y-6"
       onSubmit={(e) => {
         e.preventDefault();
+        if (product.colorways.length && !color) return setColorError("Please pick a colour first.");
         if (!size) return setError("Please pick a size first.");
         setError("");
-        add({ productId: product.id, slug: product.slug, name: product.name, image: product.image, price: product.price, size, quantity: qty });
+        const image = product.colorways.find((c) => c.name === color)?.images[0] || product.image;
+        add({ productId: product.id, slug: product.slug, name: product.name, image, price: product.price, size, color, quantity: qty });
         setAdded(true);
         setTimeout(() => setAdded(false), 1600);
       }}
     >
+      {product.colorways.length > 0 && (
+        <fieldset>
+          <legend className="mb-3 text-sm font-semibold text-ink">Colour{color && <span className="font-normal text-muted">: {color}</span>}</legend>
+          <div className="flex flex-wrap gap-2.5">
+            {product.colorways.map((c) => (
+              <label key={c.name} className="cursor-pointer" title={c.name}>
+                <input type="radio" name="color" value={c.name} checked={color === c.name} onChange={() => { setColor(c.name); setColorError(""); }} className="peer sr-only" aria-describedby={colorError ? "color-error" : undefined} />
+                <span className="sr-only">{c.name}</span>
+                <span aria-hidden className="block h-10 w-10 rounded-full ring-1 ring-black/15 ring-offset-2 transition-[box-shadow,transform] duration-200 hover:scale-105 peer-checked:ring-2 peer-checked:ring-brand-dark peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-ink" style={{ backgroundColor: c.hex }} />
+              </label>
+            ))}
+          </div>
+          {colorError && <p id="color-error" className="error" role="alert">{colorError}</p>}
+        </fieldset>
+      )}
+
       {!single && (
         <fieldset>
           <div className="mb-3 flex items-baseline justify-between">
@@ -116,7 +154,7 @@ export function BuyBox({ product }: { product: { id: string; slug: string; name:
         </button>
       </div>
       <a
-        href={waLink(`Hi Clownery! I want to order ${product.name}${size ? `, size ${size}` : ""} × ${qty}.`)}
+        href={waLink(`Hi Clownery! I want to order ${product.name}${color ? `, colour ${color}` : ""}${size ? `, size ${size}` : ""} × ${qty}.`)}
         target="_blank"
         rel="noopener"
         className="btn-outline h-12 w-full gap-2"

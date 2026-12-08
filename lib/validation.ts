@@ -25,13 +25,12 @@ export const cartItemsSchema = z
     z.object({
       productId: z.string().min(1).max(50),
       size: z.string().min(1).max(30),
+      color: z.string().max(40).default(""),
       quantity: z.number().int().min(1).max(MAX_QTY_PER_LINE),
     }),
   )
   .min(1, "Your cart is empty.")
   .max(50);
-
-export const emailSchema = z.string().trim().pipe(z.email("Please enter a valid email address.")).pipe(z.string().max(200));
 
 export function fieldErrors(error: z.ZodError) {
   const out: Record<string, string> = {};

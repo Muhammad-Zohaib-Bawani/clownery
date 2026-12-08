@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { placeOrder } from "@/app/actions";
-import { FreeShippingNote, TotalsTable, useCart } from "@/components/cart";
+import { FreeShippingNote, TotalsTable, useCart, variantLabel } from "@/components/cart";
 import { formatPrice } from "@/lib/config";
 import { checkoutSchema, fieldErrors, type CheckoutField, type CheckoutInput } from "@/lib/validation";
 
@@ -104,7 +104,7 @@ export default function CheckoutPage() {
     try {
       const res = await placeOrder({
         customer: values,
-        items: lines.map((l) => ({ productId: l.productId, size: l.size, quantity: l.quantity })),
+        items: lines.map((l) => ({ productId: l.productId, size: l.size, color: l.color ?? "", quantity: l.quantity })),
         promoCode: promo?.code,
       });
       if (res.ok) {
@@ -163,14 +163,14 @@ export default function CheckoutPage() {
 
           <ul className="mt-5 max-h-[340px] space-y-4 overflow-y-auto pr-1">
             {lines.map((l) => (
-              <li key={l.productId + l.size} className="flex items-center gap-4">
+              <li key={`${l.productId}|${l.size}|${l.color ?? ""}`} className="flex items-center gap-4">
                 <div className="relative shrink-0">
                   <img src={l.image} alt="" className="h-16 w-16 rounded-2xl bg-card object-contain p-1" />
                   <span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-ink px-1 text-[11px] font-semibold text-white">{l.quantity}<span className="sr-only"> ×</span></span>
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="line-clamp-2 font-card text-[15px] font-semibold leading-tight text-navy">{l.name}</p>
-                  <p className="mt-0.5 text-xs text-muted">Size {l.size}</p>
+                  <p className="mt-0.5 text-xs text-muted">{variantLabel(l)}</p>
                 </div>
                 <p className="shrink-0 font-card font-black text-navy">{formatPrice(l.price * l.quantity)}</p>
               </li>

@@ -5,7 +5,7 @@ import { cache } from "react";
 import { CURRENCY, FREE_SHIPPING_THRESHOLD, SHIPPING_FEE, SITE, formatPrice } from "@/lib/config";
 import { cardView, db, productView } from "@/lib/db";
 import { ProductGrid, discount } from "@/components/product-card";
-import { BuyBox, Gallery } from "@/components/product-client";
+import { BuyBox, ColorProvider, Gallery } from "@/components/product-client";
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -74,8 +74,10 @@ export default async function ProductPage({ params }: Params) {
         {cat && <> <span aria-hidden>/</span> <Link href={`/shop?collection=${cat.slug}`} className="hover:text-ink">{cat.name}</Link></>}
       </nav>
 
+      {/* One colour is picked for the customer; with several they choose. */}
+      <ColorProvider initial={p.colorways.length === 1 ? p.colorways[0].name : ""}>
       <div className="grid gap-8 lg:grid-cols-[1.15fr_1fr] lg:gap-14">
-        <Gallery images={p.images} name={p.name} badge={off ? `−${off}%` : undefined} />
+        <Gallery images={p.images} colorways={p.colorways} name={p.name} badge={off ? `−${off}%` : undefined} />
 
         <div className="lg:py-2">
           {cat && <p className="text-xs font-semibold uppercase tracking-[0.08em] text-brand-dark">{cat.name}</p>}
@@ -96,19 +98,8 @@ export default async function ProductPage({ params }: Params) {
 
           <p className="mt-6 text-[15px] leading-relaxed text-ink/80">{p.description}</p>
 
-          {p.colors.length > 0 && (
-            <p className="mt-5 flex items-center gap-2 text-sm text-muted">
-              <span className="font-semibold text-ink">Colours:</span>
-              {p.colors.map((c) => (
-                <span key={c.name} className="inline-flex items-center gap-1.5">
-                  <span className="h-4 w-4 rounded-full ring-1 ring-black/15" style={{ backgroundColor: c.hex }} aria-hidden /> {c.name}
-                </span>
-              ))}
-            </p>
-          )}
-
           <div className="mt-7">
-            <BuyBox product={{ id: p.id, slug: p.slug, name: p.name, price: p.price, image: p.images[0] ?? "", sizes: p.sizes }} />
+            <BuyBox product={{ id: p.id, slug: p.slug, name: p.name, price: p.price, image: p.images[0] ?? "", sizes: p.sizes, colorways: p.colorways }} />
           </div>
 
           <ul className="mt-6 grid grid-cols-3 gap-2">
@@ -141,6 +132,7 @@ export default async function ProductPage({ params }: Params) {
           </div>
         </div>
       </div>
+      </ColorProvider>
 
       {related.length > 0 && (
         <section className="mt-16 sm:mt-24" aria-labelledby="related-h">

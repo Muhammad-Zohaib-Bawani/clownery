@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState, useState } from "react";
 import type { Article, Collection, Product } from "@prisma/client";
 import { saveArticle, saveCollection, saveProduct, type FormState } from "@/app/admin/actions";
+import { colorways as savedColorways, type Colorway } from "@/lib/colorways";
 
 type FieldProps = {
   name: string;
@@ -57,6 +58,58 @@ function SaveBar({ state, pending, back }: { state: FormState; pending: boolean;
 
 const splitLines = (s: string) => s.split("\n").map((x) => x.trim()).filter(Boolean);
 
+/** Rows of name + swatch + that colour's photos; posted as one JSON field, validated on the server. */
+function ColorwaysEditor({ initial, error }: { initial: Colorway[]; error?: string }) {
+  // images kept as raw textarea text while editing, split on save
+  // legacy swatches may be #abc; <input type="color"> needs #aabbcc
+  const hex6 = (h: string) => (h.length === 4 ? "#" + [...h.slice(1)].map((x) => x + x).join("") : h.slice(0, 7));
+  const [rows, setRows] = useState(initial.map((c) => ({ ...c, hex: hex6(c.hex), text: c.images.join("\n") })));
+  const set = (i: number, patch: Partial<(typeof rows)[number]>) => setRows((r) => r.map((x, j) => (j === i ? { ...x, ...patch } : x)));
+  const value = JSON.stringify(rows.map(({ name, hex, text }) => ({ name, hex, images: text.split("\n") })));
+
+  return (
+    <>
+      <input type="hidden" name="colorways" value={value} />
+      {rows.length === 0 && <p className="text-sm text-muted">No colours. Customers just pick a size.</p>}
+      <ul className="space-y-4">
+        {rows.map((c, i) => (
+          <li key={i} className="space-y-3 rounded-xl border border-line p-4">
+            <div className="flex items-end gap-3">
+              <div className="flex-1">
+                <label htmlFor={`cw-name-${i}`} className="label">Colour name</label>
+                <input id={`cw-name-${i}`} value={c.name} onChange={(e) => set(i, { name: e.target.value })} placeholder="e.g. Black" className="input" />
+              </div>
+              <label className="shrink-0">
+                <span className="sr-only">Swatch colour for {c.name || "this colour"}</span>
+                <input type="color" value={c.hex} onChange={(e) => set(i, { hex: e.target.value })} className="h-11 w-14 cursor-pointer rounded-xl border border-line bg-white p-1" />
+              </label>
+              <button type="button" onClick={() => setRows((r) => r.filter((_, j) => j !== i))} className="h-11 shrink-0 rounded-full px-3 text-xs font-semibold text-muted hover:bg-red-50 hover:text-sale">
+                Remove<span className="sr-only"> {c.name}</span>
+              </button>
+            </div>
+            <div>
+              <label htmlFor={`cw-img-${i}`} className="label">Images for this colour</label>
+              <textarea id={`cw-img-${i}`} rows={3} value={c.text} onChange={(e) => set(i, { text: e.target.value })} placeholder={"/images/products/tee-black-front.webp\n/images/products/tee-black-back.webp"} className="input" />
+              <p className="mt-1.5 text-xs text-muted">One per line, front first. Shown on the product page when this colour is picked.</p>
+            </div>
+            {splitLines(c.text).length > 0 && (
+              <ul className="flex flex-wrap gap-2" aria-label={`${c.name} images`}>
+                {splitLines(c.text).map((src, k) => (
+                  <li key={src + k}><img src={src} alt="" className="h-16 w-16 rounded-lg bg-card object-contain p-0.5" /></li>
+                ))}
+              </ul>
+            )}
+          </li>
+        ))}
+      </ul>
+      <button type="button" onClick={() => setRows((r) => [...r, { name: "", hex: "#151515", images: [], text: "" }])} className="btn-outline h-10 px-5 text-sm">
+        + Add colour
+      </button>
+      {error && <p className="error" role="alert">{error}</p>}
+    </>
+  );
+}
+
 /** Checked ids: echoed values after a failed save, else the saved ones. */
 const checkedIds = (state: FormState, name: string, saved: { id: string }[] = []) =>
   new Set(state?.values ? (state.values[name] ?? "").split(",") : saved.map((x) => x.id));
@@ -64,9 +117,9 @@ const checkedIds = (state: FormState, name: string, saved: { id: string }[] = []
 export function ProductForm({ product, collections }: { product?: Product & { collections: { id: string }[] }; collections: Pick<Collection, "id" | "name">[] }) {
   const [state, action, pending] = useActionState(saveProduct, null);
   const inCollections = checkedIds(state, "collectionIds", product?.collections);
-  const [images, setImages] = useState(String(state?.values?.images ?? product?.images ?? ""));
-  const [colors, setColors] = useState(String(state?.values?.colors ?? product?.colors ?? ""));
-  const swatches = colors.split(",").map((c) => c.split(":").map((x) => x.trim())).filter(([n, h]) => n && /^#[0-9a-f]{3,8}$/i.test(h ?? ""));
+  const [savedFront = "", savedBack = ""] = splitLines(product?.images ?? "");
+  const [front, setFront] = useState(String(state?.values?.front ?? savedFront));
+  const [back, setBack] = useState(String(state?.values?.back ?? savedBack));
 
   return (
     <form action={action} noValidate>
@@ -75,25 +128,26 @@ export function ProductForm({ product, collections }: { product?: Product & { co
         <div className="space-y-4 lg:space-y-6">
           <Section title="Basics">
             <div className="grid gap-5 sm:grid-cols-2">
-              <Field name="name" label="Name" state={state} defaultValue={product?.name} />
-              <Field name="slug" label="Slug (URL)" state={state} defaultValue={product?.slug} hint="e.g. horn-slow-tee → /product/horn-slow-tee" />
+              <Field name="name" label="Name" state={state} defaultValue={product?.name} hint={product ? `URL: /product/${product.slug}` : "The URL is made from the name."} />
             </div>
             <Field name="description" label="Description" rows={4} state={state} defaultValue={product?.description} />
             <Field name="details" label="Details" rows={4} state={state} defaultValue={product?.details} hint="One bullet per line." />
           </Section>
 
           <Section title="Images">
-            <Field name="images" label="Image paths" rows={3} state={state} defaultValue={product?.images} onChange={setImages} hint="One per line. First image is the main photo, second shows on hover. Use /images/products/file.webp or a full https:// URL." />
-            {splitLines(images).length > 0 && (
-              <ul className="flex flex-wrap gap-3" aria-label="Image preview">
-                {splitLines(images).map((src, i) => (
-                  <li key={src + i} className="relative">
-                    <img src={src} alt="" className="h-24 w-24 rounded-xl bg-card object-contain p-1" />
-                    <span className="absolute left-1 top-1 rounded-full bg-white/90 px-1.5 text-[10px] font-semibold">{i === 0 ? "Main" : i === 1 ? "Hover" : i + 1}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
+            <p className="-mt-2 text-xs text-muted">Shown on shop cards (back on hover) and on the product page until a colour is picked. Use /images/products/file.webp or a full https:// URL.</p>
+            <div className="grid gap-5 sm:grid-cols-2">
+              {([["front", "Front image", front, setFront], ["back", "Back image (optional)", back, setBack]] as const).map(([name, label, v, set]) => (
+                <div key={name} className="space-y-3">
+                  <Field name={name} label={label} state={state} defaultValue={v} onChange={set} />
+                  {v && <img src={v} alt="" className="aspect-square w-full max-w-40 rounded-xl bg-card object-contain p-1" />}
+                </div>
+              ))}
+            </div>
+          </Section>
+
+          <Section title="Colours">
+            <ColorwaysEditor initial={state?.values?.colorways ? JSON.parse(state.values.colorways) : product ? savedColorways(product) : []} error={state?.errors?.colorways} />
           </Section>
         </div>
 
@@ -105,16 +159,6 @@ export function ProductForm({ product, collections }: { product?: Product & { co
 
           <Section title="Variants">
             <Field name="sizes" label="Sizes" state={state} defaultValue={product?.sizes ?? "S,M,L,XL"} hint='Comma separated. "One Size" for accessories.' />
-            <Field name="colors" label="Colour swatches" state={state} defaultValue={product?.colors} onChange={setColors} hint="Name:#hex, comma separated, e.g. Black:#151515,White:#f4f4f4" />
-            {swatches.length > 0 && (
-              <ul className="flex flex-wrap gap-2" aria-label="Swatch preview">
-                {swatches.map(([n, h]) => (
-                  <li key={n} className="inline-flex items-center gap-2 rounded-full border border-line py-1 pl-1 pr-3 text-xs">
-                    <span className="h-5 w-5 rounded-full ring-1 ring-black/10" style={{ backgroundColor: h }} /> {n}
-                  </li>
-                ))}
-              </ul>
-            )}
           </Section>
 
           <Section title="Collections">
@@ -160,8 +204,7 @@ export function CollectionForm({ collection, products }: { collection?: Collecti
       <div className="grid gap-4 lg:grid-cols-[1fr_1.4fr] lg:gap-6">
         <div className="space-y-4 lg:space-y-6">
           <Section title="Details">
-            <Field name="name" label="Name" state={state} defaultValue={collection?.name} hint="Shown in the store's Collections menu." />
-            <Field name="slug" label="Slug (URL)" state={state} defaultValue={collection?.slug} hint="e.g. summer-drop → /shop?collection=summer-drop" />
+            <Field name="name" label="Name" state={state} defaultValue={collection?.name} hint={collection ? `Shown in the store's Collections menu. URL: /shop?collection=${collection.slug}` : "Shown in the store's Collections menu. The URL is made from the name."} />
             <Field name="description" label="Description (optional)" rows={3} state={state} defaultValue={collection?.description} />
             <Field name="position" label="Menu order" type="number" state={state} defaultValue={collection?.position ?? 0} hint="Lower numbers show first." />
           </Section>
@@ -206,7 +249,7 @@ export function ArticleForm({ article }: { article?: Article }) {
         </Section>
         <div className="space-y-4 lg:space-y-6">
           <Section title="Details">
-            <Field name="slug" label="Slug (URL)" state={state} defaultValue={article?.slug} hint="→ /journal/your-slug" />
+            {article && <p className="text-xs text-muted">URL: /journal/{article.slug}</p>}
             <Field name="author" label="Author" state={state} defaultValue={article?.author ?? "The Clownery Team"} />
             <Field name="coverImage" label="Cover image" state={state} defaultValue={cover} onChange={setCover} />
             {cover && <img src={cover} alt="" className="aspect-[4/3] w-full rounded-xl bg-bone object-cover" />}

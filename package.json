@@ -4,14 +4,12 @@
   "private": true,
   "scripts": {
     "postinstall": "prisma generate",
-    "db:setup": "prisma db push && node prisma/seed.mjs",
-    "predev": "npm run db:setup",
+    "db:push": "prisma db push",
     "dev": "next dev",
-    "prebuild": "npm run db:setup",
+    "prebuild": "prisma db push",
     "build": "next build",
     "start": "next start",
-    "seed": "node prisma/seed.mjs",
-    "test": "node --no-warnings lib/pricing.test.ts"
+    "test": "node --no-warnings lib/pricing.test.ts && node --no-warnings lib/slug.test.ts"
   },
   "dependencies": {
     "@fontsource-variable/montserrat": "^5.3.0",
@@ -20,6 +18,7 @@
     "@fontsource/noto-nastaliq-urdu": "^5.3.0",
     "@prisma/client": "6.19.3",
     "next": "16.5.0",
+    "nextjs-toploader": "^3.9.17",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "zod": "^4.6.7"
