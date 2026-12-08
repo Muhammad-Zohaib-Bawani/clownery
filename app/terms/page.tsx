@@ -20,7 +20,7 @@ export default function Terms() {
       <p>See our Shipping &amp; Returns page for full details.</p>
       <h2>Liability</h2>
       <p>Our products are clothing and home goods, not safety equipment. Please do not juggle the candle.</p>
-      <p className="text-sm text-neutral-500">This is a template. Have it reviewed for your jurisdiction before launch.</p>
+      <p className="text-sm text-muted">This is a template. Have it reviewed for your jurisdiction before launch.</p>
     </StaticPage>
   );
 }

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
-import { SITE } from "@/lib/config";
+import { SITE, waLink } from "@/lib/config";
 import { StaticPage } from "@/components/static-page";
+import { WhatsAppIcon } from "@/components/icons";
 
 export const metadata: Metadata = {
   title: "Contact",
@@ -8,21 +9,26 @@ export const metadata: Metadata = {
   alternates: { canonical: "/contact" },
 };
 
+const CARDS: [string, string, string | null][] = [
+  ["Email", SITE.email, `mailto:${SITE.email}`],
+  ["Phone", SITE.phone, `tel:${SITE.phone.replace(/\s/g, "")}`],
+  ["Studio", SITE.address, null],
+];
+
 export default function Contact() {
   return (
     <StaticPage title="Contact" intro="Questions, compliments or complaints about our jokes? We read everything.">
-      <div className="not-prose grid gap-4 sm:grid-cols-3">
-        {[
-          ["Email", SITE.email, `mailto:${SITE.email}`],
-          ["Phone / WhatsApp", SITE.phone, `tel:${SITE.phone.replace(/\s/g, "")}`],
-          ["Studio", SITE.address, null],
-        ].map(([label, value, href]) => (
-          <div key={label} className="border-[3px] border-black p-5">
-            <p className="label">{label}</p>
-            {href ? <a href={href} className="text-lg font-medium underline">{value}</a> : <p className="text-lg font-medium">{value}</p>}
-          </div>
+      <a href={waLink("Hi Clownery!")} target="_blank" rel="noopener" className="btn mb-6 h-14 w-full gap-2 text-base !text-white !no-underline shadow-[0_12px_28px_-12px_rgba(64,87,147,0.8)]">
+        <WhatsAppIcon className="h-5 w-5" /> Chat with us on WhatsApp
+      </a>
+      <ul className="mb-8 grid gap-3 sm:grid-cols-3">
+        {CARDS.map(([label, value, href]) => (
+          <li key={label} className="soft p-4">
+            <p className="text-xs font-semibold uppercase tracking-[0.06em] text-muted">{label}</p>
+            {href ? <a href={href} className="mt-1 block break-words text-sm">{value}</a> : <p className="!mb-0 mt-1 text-sm font-semibold text-ink">{value}</p>}
+          </li>
         ))}
-      </div>
+      </ul>
       <h2>Hours</h2>
       <p>Monday to Saturday, 10am to 6pm. We reply to every message within one working day.</p>
       <h2>About an order?</h2>

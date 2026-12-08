@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { db } from "@/lib/db";
 import { ArticleCard } from "@/components/article-card";
+import { PageHero } from "@/components/page-hero";
 
 export const metadata: Metadata = {
   title: "Journal: Style Tips, Care Guides and Stories",
@@ -9,18 +10,29 @@ export const metadata: Metadata = {
 };
 
 export default async function Journal() {
-  const articles = await db.article.findMany({ orderBy: { publishedAt: "desc" } });
+  const [first, ...rest] = await db.article.findMany({ orderBy: { publishedAt: "desc" } });
   return (
-    <div className="container-x py-10 sm:py-16">
-      <h1 className="h-display">Journal</h1>
-      <p className="mt-4 max-w-xl text-lg text-neutral-700">Notes on style, care and the serious business of not being serious.</p>
-      {articles.length === 0 ? (
-        <p className="mt-12 border-[3px] border-dashed border-black p-12 text-center text-xl font-normal">No articles yet. Check back soon.</p>
-      ) : (
-        <ul className="mt-12 grid gap-6 md:grid-cols-2">
-          {articles.map((a) => <li key={a.id}><ArticleCard a={a} /></li>)}
-        </ul>
-      )}
+    <div className="pb-4">
+      <PageHero crumbs={[{ label: "Journal" }]} title="Journal">
+        <p className="mt-3 max-w-xl text-sm text-muted sm:text-base">Notes on style, care and the serious business of not being serious.</p>
+      </PageHero>
+      <div className="mx-auto max-w-[1280px] px-4 pt-6 sm:px-[45px] sm:pt-8">
+        {!first ? (
+          <div className="soft mx-auto max-w-xl p-10 text-center">
+            <p className="font-display text-xl font-extrabold uppercase text-ink">No stories yet</p>
+            <p className="mt-2 text-muted">Check back soon.</p>
+          </div>
+        ) : (
+          <>
+            <ArticleCard a={first} large />
+            {rest.length > 0 && (
+              <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 sm:gap-[15px]">
+                {rest.map((a) => <li key={a.slug}><ArticleCard a={a} /></li>)}
+              </ul>
+            )}
+          </>
+        )}
+      </div>
     </div>
   );
 }

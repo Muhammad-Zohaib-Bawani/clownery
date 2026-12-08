@@ -22,7 +22,7 @@ export default function About() {
       <h2>Trust first</h2>
       <p>
         Every order ships Cash on Delivery, and every size can be exchanged. Pay when it arrives, and only if you love it.{" "}
-        <Link href="/shop" className="font-medium underline">Shop the collection</Link>.
+        <Link href="/shop">Shop the collection</Link>.
       </p>
     </StaticPage>
   );

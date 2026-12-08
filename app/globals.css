@@ -63,7 +63,6 @@
 
 /* ---------- Components ---------- */
 @layer components {
-  .container-x { @apply mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-10; }
 
   .btn {
     @apply inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-brand-gradient px-7 text-base font-semibold text-white transition-[filter] duration-200 hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50;
@@ -107,9 +106,10 @@
   .disclosure > summary::after { content: "+"; @apply text-xl font-normal leading-none text-muted transition-transform duration-200; }
   .disclosure[open] > summary::after { transform: rotate(45deg); }
 
-  .h-display { @apply font-display text-4xl leading-[0.88] font-extrabold uppercase tracking-[-0.02em] sm:text-6xl; }
   .h-section { @apply font-display text-lg leading-[0.88] font-extrabold uppercase tracking-[-0.02em] sm:text-[22px]; }
 
-  .prose-c p { @apply mb-5 text-base leading-relaxed text-neutral-800; }
-  .prose-c h2 { @apply mt-10 mb-3 text-2xl tracking-[-0.035em]; }
+  .prose-c p { @apply mb-5 text-[15px] leading-relaxed text-ink/80 sm:text-base; }
+  .prose-c h2 { @apply mt-9 mb-3 font-display text-base font-extrabold uppercase tracking-[-0.01em] text-ink first:mt-0 sm:text-lg; }
+  .prose-c a { @apply font-semibold text-brand-dark underline underline-offset-4 hover:text-ink; }
+  .prose-c > :last-child { @apply mb-0; }
 }

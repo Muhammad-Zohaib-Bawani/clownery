@@ -4,9 +4,11 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 import { db } from "@/lib/db";
 import { SITE } from "@/lib/config";
-import { formatDate } from "@/components/article-card";
+import { ArticleCard, formatDate } from "@/components/article-card";
+import { PageHero, panel } from "@/components/page-hero";
 
 type Params = { params: Promise<{ slug: string }> };
+export const generateStaticParams = () => db.article.findMany({ select: { slug: true } });
 const getArticle = cache((slug: string) => db.article.findUnique({ where: { slug } }));
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
@@ -49,7 +51,7 @@ function Body({ text }: { text: string }) {
 export default async function ArticlePage({ params }: Params) {
   const a = await getArticle((await params).slug);
   if (!a) notFound();
-  const more = await db.article.findMany({ where: { NOT: { id: a.id } }, orderBy: { publishedAt: "desc" }, take: 3, select: { slug: true, title: true } });
+  const more = await db.article.findMany({ where: { NOT: { id: a.id } }, orderBy: { publishedAt: "desc" }, take: 3, select: { slug: true, title: true, excerpt: true, coverImage: true, publishedAt: true } });
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -65,31 +67,33 @@ export default async function ArticlePage({ params }: Params) {
   };
 
   return (
-    <article className="py-10 sm:py-16">
+    <article className="pb-4">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
-      <header className="container-x max-w-4xl">
-        <Link href="/journal" className="text-sm font-normal tracking-tight hover:underline">← Journal</Link>
-        <h1 className="mt-4 text-4xl font-normal leading-none tracking-tight sm:text-6xl">{a.title}</h1>
-        <p className="mt-4 text-sm font-medium tracking-tight text-neutral-600">
-          By {a.author} · <time dateTime={a.publishedAt.toISOString()}>{formatDate(a.publishedAt)}</time>
+      <PageHero crumbs={[{ href: "/journal", label: "Journal" }, { label: a.title }]} title={<span className="block max-w-4xl text-[26px] leading-[0.95] sm:text-[44px]">{a.title}</span>}>
+        <p className="mt-4 flex flex-wrap items-center gap-2 text-xs font-medium text-muted sm:text-sm">
+          <span className="rounded-full bg-white/80 px-3 py-1 font-semibold text-brand-dark">{a.author}</span>
+          <time dateTime={a.publishedAt.toISOString()}>{formatDate(a.publishedAt)}</time>
         </p>
-      </header>
-      <div className="container-x mt-10 max-w-5xl">
-        <img src={a.coverImage} alt="" className="aspect-[3/2] w-full border-[3px] border-black object-cover" />
-      </div>
-      <div className="container-x mt-10 max-w-3xl">
-        <p className="mb-8 text-2xl font-medium leading-snug">{a.excerpt}</p>
-        <Body text={a.body} />
+      </PageHero>
+      <div className="mx-auto max-w-[1280px] px-4 pt-6 sm:px-[45px] sm:pt-8">
+        <div className="mx-auto max-w-4xl overflow-hidden rounded-card bg-card p-3">
+          <img src={a.coverImage} alt="" className="aspect-[3/2] w-full rounded-2xl object-cover" />
+        </div>
+        <div className={`${panel} mx-auto -mt-10 max-w-3xl sm:-mt-16 relative`}>
+          <p className="mb-8 border-l-4 border-brand pl-4 text-lg font-medium leading-snug text-ink sm:text-xl">{a.excerpt}</p>
+          <Body text={a.body} />
+        </div>
       </div>
       {more.length > 0 && (
-        <aside className="container-x mt-16 max-w-3xl border-t-[3px] border-black pt-8">
-          <h2 className="mb-4 text-xl font-normal">Keep reading</h2>
-          <ul className="space-y-2">
-            {more.map((m) => (
-              <li key={m.slug}><Link href={`/journal/${m.slug}`} className="text-lg font-medium underline underline-offset-4">{m.title}</Link></li>
-            ))}
+        <section className="mx-auto mt-16 max-w-[1280px] px-4 sm:mt-24 sm:px-[45px]" aria-labelledby="more-h">
+          <div className="mb-8 flex items-end justify-between gap-4 sm:mb-12">
+            <h2 id="more-h" className="h-section text-ink">Keep reading</h2>
+            <Link href="/journal" className="text-sm font-semibold text-brand-dark underline-offset-4 hover:underline">All stories</Link>
+          </div>
+          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 sm:gap-[15px]">
+            {more.map((m) => <li key={m.slug}><ArticleCard a={m} /></li>)}
           </ul>
-        </aside>
+        </section>
       )}
     </article>
   );

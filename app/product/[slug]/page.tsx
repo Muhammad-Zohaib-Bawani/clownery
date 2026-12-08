@@ -9,6 +9,9 @@ import { BuyBox, Gallery } from "@/components/product-client";
 
 type Params = { params: Promise<{ slug: string }> };
 
+// Prerender every product at build; new ones render on first visit, then cache. Admin saves call revalidatePath.
+export const generateStaticParams = () => db.product.findMany({ select: { slug: true } });
+
 const getProduct = cache(async (slug: string) => {
   const p = await db.product.findUnique({ where: { slug }, include: { collections: { select: { id: true, slug: true, name: true }, orderBy: { position: "asc" } } } });
   return p && { ...productView(p), collections: p.collections };

@@ -19,7 +19,7 @@ export default function Privacy() {
       <p>Your cart is saved in your browser&apos;s local storage so it survives a refresh. We do not use advertising trackers.</p>
       <h2>Your rights</h2>
       <p>Ask us to see, correct or delete your data at any time by emailing {SITE.email}. Unsubscribe from emails using the link in any message.</p>
-      <p className="text-sm text-neutral-500">This is a template policy. Have it reviewed for your jurisdiction before launch.</p>
+      <p className="text-sm text-muted">This is a template policy. Have it reviewed for your jurisdiction before launch.</p>
     </StaticPage>
   );
 }
