@@ -5,6 +5,7 @@ import { useActionState, useState } from "react";
 import type { Article, Collection, Product } from "@prisma/client";
 import { saveArticle, saveCollection, saveProduct, type FormState } from "@/app/admin/actions";
 import { colorways as savedColorways, type Colorway } from "@/lib/colorways";
+import { SIZE_OPTIONS } from "@/lib/config";
 
 type FieldProps = {
   name: string;
@@ -104,26 +105,49 @@ function UploadButton({ onUploaded, multiple = false, label = "Upload image" }: 
   );
 }
 
-/** Rows of name + swatch + that colour's photos; posted as one JSON field, validated on the server. */
-function ColorwaysEditor({ initial, error }: { initial: Colorway[]; error?: string }) {
-  // images kept as raw textarea text while editing, split on save
-  // legacy swatches may be #abc; <input type="color"> needs #aabbcc
-  const hex6 = (h: string) => (h.length === 4 ? "#" + [...h.slice(1)].map((x) => x + x).join("") : h.slice(0, 7));
-  const [rows, setRows] = useState(initial.map((c) => ({ ...c, hex: hex6(c.hex), text: c.images.join("\n") })));
-  const set = (i: number, patch: Partial<(typeof rows)[number]>) => setRows((r) => r.map((x, j) => (j === i ? { ...x, ...patch } : x)));
-  const value = JSON.stringify(rows.map(({ name, hex, text }) => ({ name, hex, images: text.split("\n") })));
+type ColourRow = { name: string; hex: string; front: string; back: string };
+const DEFAULT_COLOURS: ColourRow[] = [
+  { name: "Black", hex: "#151515", front: "", back: "" },
+  { name: "White", hex: "#f4f4f4", front: "", back: "" },
+];
+// legacy swatches may be #abc; <input type="color"> needs #aabbcc
+const hex6 = (h: string) => (h.length === 4 ? "#" + [...h.slice(1)].map((x) => x + x).join("") : h.slice(0, 7));
+const toRows = (c: Colorway[]): ColourRow[] => c.map(({ name, hex, images: [front = "", back = ""] }) => ({ name, hex: hex6(hex), front, back }));
+
+/** One photo slot: preview, upload button, and a path box for /images/... or https:// URLs. */
+function ImageSlot({ id, label, value, onChange }: { id: string; label: string; value: string; onChange: (v: string) => void }) {
+  return (
+    <div className="space-y-2">
+      <label htmlFor={id} className="label">{label}</label>
+      {value ? (
+        <img src={value} alt="" className="aspect-square w-full rounded-xl bg-card object-contain p-1" />
+      ) : (
+        <div className="flex aspect-square w-full items-center justify-center rounded-xl border-2 border-dashed border-line text-xs text-muted">No image</div>
+      )}
+      <div className="flex items-start gap-2">
+        <UploadButton onUploaded={onChange} label="Upload" />
+        {value && <button type="button" onClick={() => onChange("")} className="h-9 rounded-full px-3 text-xs font-semibold text-muted hover:bg-red-50 hover:text-sale">Clear</button>}
+      </div>
+      <input id={id} value={value} onChange={(e) => onChange(e.target.value)} placeholder="or paste a path / URL" className="input h-9 text-xs" />
+    </div>
+  );
+}
+
+/** Colour rows (name, swatch, front + back photo); posted as one JSON field, validated on the server. */
+function ColorwaysEditor({ rows, setRows, error }: { rows: ColourRow[]; setRows: React.Dispatch<React.SetStateAction<ColourRow[]>>; error?: string }) {
+  const set = (i: number, patch: Partial<ColourRow>) => setRows((r) => r.map((x, j) => (j === i ? { ...x, ...patch } : x)));
+  const value = JSON.stringify(rows.map(({ name, hex, front, back }) => ({ name, hex, images: [front, back] })));
 
   return (
     <>
       <input type="hidden" name="colorways" value={value} />
-      {rows.length === 0 && <p className="text-sm text-muted">No colours. Customers just pick a size.</p>}
       <ul className="space-y-4">
         {rows.map((c, i) => (
-          <li key={i} className="space-y-3 rounded-xl border border-line p-4">
+          <li key={i} className="space-y-4 rounded-xl border border-line p-4">
             <div className="flex items-end gap-3">
               <div className="flex-1">
                 <label htmlFor={`cw-name-${i}`} className="label">Colour name</label>
-                <input id={`cw-name-${i}`} value={c.name} onChange={(e) => set(i, { name: e.target.value })} placeholder="e.g. Black" className="input" />
+                <input id={`cw-name-${i}`} value={c.name} onChange={(e) => set(i, { name: e.target.value })} placeholder="e.g. Navy" className="input" />
               </div>
               <label className="shrink-0">
                 <span className="sr-only">Swatch colour for {c.name || "this colour"}</span>
@@ -133,29 +157,65 @@ function ColorwaysEditor({ initial, error }: { initial: Colorway[]; error?: stri
                 Remove<span className="sr-only"> {c.name}</span>
               </button>
             </div>
-            <div>
-              <label htmlFor={`cw-img-${i}`} className="label">Images for this colour</label>
-              <textarea id={`cw-img-${i}`} rows={3} value={c.text} onChange={(e) => set(i, { text: e.target.value })} placeholder={"/images/products/tee-black-front.webp\n/images/products/tee-black-back.webp"} className="input" />
-              <p className="mt-1.5 text-xs text-muted">One per line, front first. Shown on the product page when this colour is picked.</p>
+            <div className="grid grid-cols-2 gap-4">
+              <ImageSlot id={`cw-front-${i}`} label="Front" value={c.front} onChange={(v) => set(i, { front: v })} />
+              <ImageSlot id={`cw-back-${i}`} label="Back (optional)" value={c.back} onChange={(v) => set(i, { back: v })} />
             </div>
-            <UploadButton
-              multiple
-              label="Upload images"
-              onUploaded={(url) => setRows((r) => r.map((x, j) => (j === i ? { ...x, text: (x.text.trim() ? x.text.trim() + "\n" : "") + url } : x)))}
-            />
-            {splitLines(c.text).length > 0 && (
-              <ul className="flex flex-wrap gap-2" aria-label={`${c.name} images`}>
-                {splitLines(c.text).map((src, k) => (
-                  <li key={src + k}><img src={src} alt="" className="h-16 w-16 rounded-lg bg-card object-contain p-0.5" /></li>
-                ))}
-              </ul>
-            )}
           </li>
         ))}
       </ul>
-      <button type="button" onClick={() => setRows((r) => [...r, { name: "", hex: "#151515", images: [], text: "" }])} className="btn-outline h-10 px-5 text-sm">
+      {rows.length === 0 && <p className="text-sm text-muted">No colours yet. Add at least one with a front photo.</p>}
+      <button type="button" onClick={() => setRows((r) => [...r, { name: "", hex: "#151515", front: "", back: "" }])} className="btn-outline h-10 px-5 text-sm">
         + Add colour
       </button>
+      {error && <p className="error" role="alert">{error}</p>}
+    </>
+  );
+}
+
+/** Pick up to 2 of the product's photos for shop listings (1st = main, 2nd = hover). None picked = first two. */
+function ListingPicker({ pool, picked, setPicked, error }: { pool: string[]; picked: string[]; setPicked: React.Dispatch<React.SetStateAction<string[]>>; error?: string }) {
+  const chosen = picked.filter((src) => pool.includes(src)); // drops photos removed from their colour
+  const listing = chosen.length ? chosen : pool.slice(0, 2);
+  const toggle = (src: string) => setPicked(chosen.includes(src) ? chosen.filter((x) => x !== src) : chosen.length < 2 ? [...chosen, src] : chosen);
+
+  return (
+    <>
+      <input type="hidden" name="images" value={listing.join("\n")} />
+      <p className="-mt-2 text-xs text-muted">
+        Pick up to 2 for shop cards: the 1st is the main photo, the 2nd shows on hover.
+        {!chosen.length && pool.length > 0 && " Nothing picked, so the first two are used."}
+        {chosen.length === 2 && " Unpick one to choose another."}
+      </p>
+      {pool.length === 0 ? (
+        <p className="text-sm text-muted">Upload colour photos above, then pick from them here.</p>
+      ) : (
+        <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4">
+          {pool.map((src) => {
+            const at = listing.indexOf(src);
+            const on = chosen.includes(src);
+            return (
+              <li key={src}>
+                <button
+                  type="button"
+                  onClick={() => toggle(src)}
+                  aria-pressed={on}
+                  disabled={!on && chosen.length >= 2}
+                  className={`relative block w-full overflow-hidden rounded-xl bg-card p-1 transition-[box-shadow,opacity] disabled:opacity-40 ${at >= 0 ? "ring-2 ring-brand-dark ring-offset-2" : "opacity-70 hover:opacity-100"}`}
+                >
+                  <img src={src} alt="" className="aspect-square w-full object-contain" />
+                  {at >= 0 && (
+                    <span className="absolute left-1 top-1 rounded-full bg-white/90 px-1.5 text-[10px] font-semibold">
+                      {at === 0 ? "Main" : "Hover"}{on ? "" : " (auto)"}
+                    </span>
+                  )}
+                  <span className="sr-only">{on ? "Selected, click to unpick" : "Pick for listing"}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
       {error && <p className="error" role="alert">{error}</p>}
     </>
   );
@@ -168,9 +228,16 @@ const checkedIds = (state: FormState, name: string, saved: { id: string }[] = []
 export function ProductForm({ product, collections }: { product?: Product & { collections: { id: string }[] }; collections: Pick<Collection, "id" | "name">[] }) {
   const [state, action, pending] = useActionState(saveProduct, null);
   const inCollections = checkedIds(state, "collectionIds", product?.collections);
-  const [savedFront = "", savedBack = ""] = splitLines(product?.images ?? "");
-  const [front, setFront] = useState(String(state?.values?.front ?? savedFront));
-  const [back, setBack] = useState(String(state?.values?.back ?? savedBack));
+  const saved = product ? savedColorways(product) : [];
+  const [rows, setRows] = useState<ColourRow[]>(saved.length ? toRows(saved) : product ? [] : DEFAULT_COLOURS);
+  const savedImages = splitLines(product?.images ?? "");
+  const [picked, setPicked] = useState(savedImages);
+  // Every photo across colours, plus older listing images not tied to a colour (products saved before colours had photos).
+  const pool = [...new Set([...rows.flatMap((r) => [r.front.trim(), r.back.trim()]), ...savedImages].filter(Boolean))];
+  const productSizes = (product?.sizes ?? "").split(",").filter(Boolean);
+  const sizeOptions = [...new Set([...SIZE_OPTIONS, ...productSizes])];
+  // all ticked for a new product; echoed after a failed save; else the saved ones
+  const sizesOn = new Set(state?.values ? (state.values.sizes ?? "").split(",") : product ? productSizes : sizeOptions);
 
   return (
     <form action={action} noValidate>
@@ -185,21 +252,12 @@ export function ProductForm({ product, collections }: { product?: Product & { co
             <Field name="details" label="Details" rows={4} state={state} defaultValue={product?.details} hint="One bullet per line." />
           </Section>
 
-          <Section title="Images">
-            <p className="-mt-2 text-xs text-muted">Shown on shop cards (back on hover) and on the product page until a colour is picked. Use /images/products/file.webp or a full https:// URL.</p>
-            <div className="grid gap-5 sm:grid-cols-2">
-              {([["front", "Front image", front, setFront], ["back", "Back image (optional)", back, setBack]] as const).map(([name, label, v, set]) => (
-                <div key={name} className="space-y-3">
-                  <Field name={name} label={label} state={state} value={v} onChange={set} />
-                  <UploadButton onUploaded={set} />
-                  {v && <img src={v} alt="" className="aspect-square w-full max-w-40 rounded-xl bg-card object-contain p-1" />}
-                </div>
-              ))}
-            </div>
+          <Section title="Colours">
+            <ColorwaysEditor rows={rows} setRows={setRows} error={state?.errors?.colorways} />
           </Section>
 
-          <Section title="Colours">
-            <ColorwaysEditor initial={state?.values?.colorways ? JSON.parse(state.values.colorways) : product ? savedColorways(product) : []} error={state?.errors?.colorways} />
+          <Section title="Listing images">
+            <ListingPicker pool={pool} picked={picked} setPicked={setPicked} error={state?.errors?.images} />
           </Section>
         </div>
 
@@ -210,7 +268,18 @@ export function ProductForm({ product, collections }: { product?: Product & { co
           </Section>
 
           <Section title="Variants">
-            <Field name="sizes" label="Sizes" state={state} defaultValue={product?.sizes ?? "S,M,L,XL"} hint='Comma separated. "One Size" for accessories.' />
+            <fieldset>
+              <legend className="label">Sizes</legend>
+              <div className="flex flex-wrap gap-2">
+                {sizeOptions.map((sz) => (
+                  <label key={sz} className="cursor-pointer">
+                    <input type="checkbox" name="sizes" value={sz} defaultChecked={sizesOn.has(sz)} className="peer sr-only" />
+                    <span className="chip h-9 min-w-12 justify-center px-4 peer-checked:border-transparent peer-checked:bg-brand-gradient peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink">{sz}</span>
+                  </label>
+                ))}
+              </div>
+              {state?.errors?.sizes && <p className="error" role="alert">{state.errors.sizes}</p>}
+            </fieldset>
           </Section>
 
           <Section title="Collections">

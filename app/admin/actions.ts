@@ -42,14 +42,21 @@ const productSchema = z.object({
   price: z.coerce.number({ error: "Price must be a number." }).int("Use a whole number.").min(1, "Price must be above 0.").max(10_000_000),
   description: z.string().trim().min(10, "Write at least a sentence.").max(3000),
   details: z.string().trim().max(3000).default(""),
-  sizes: z
+  // Checkboxes: absent when none is ticked, joined with commas by save() otherwise.
+  sizes: z.preprocess(
+    (v) => v ?? "",
+    z
+      .string()
+      .max(200)
+      .transform((s) => s.split(",").map((x) => x.trim()).filter(Boolean).join(","))
+      .pipe(z.string().min(1, "Tick at least one size.")),
+  ),
+  // Listing photos picked in admin (main, hover). Empty = first two colour photos, filled in below.
+  images: z
     .string()
-    .trim()
-    .min(1, "Add at least one size, e.g. One Size.")
-    .max(200)
-    .transform((s) => s.split(",").map((x) => x.trim()).filter(Boolean).join(",")),
-  front: z.string().trim().min(1, "Add the front image.").pipe(imagePath),
-  back: z.string().trim().pipe(z.union([z.literal(""), imagePath])).default(""),
+    .default("")
+    .transform((s) => s.split("\n").map((x) => x.trim()).filter(Boolean))
+    .pipe(z.array(imagePath).max(2, "Pick at most 2 listing images.")),
   // Sent by the colour editor as one JSON field: [{ name, hex, images }].
   colorways: z
     .string()
@@ -71,8 +78,14 @@ const productSchema = z.object({
             images: z.array(z.string().trim()).transform((a) => a.filter(Boolean)).pipe(z.array(imagePath).max(10, "Max 10 images per colour.")),
           }),
         )
+        .min(1, "Add at least one colour with a front photo.")
         .max(20)
-        .refine((a) => new Set(a.map((c) => c.name.toLowerCase())).size === a.length, "Two colours have the same name."),
+        .refine((a) => new Set(a.map((c) => c.name.toLowerCase())).size === a.length, "Two colours have the same name.")
+        .superRefine((a, ctx) => {
+          // A colour without photos could be picked by a customer with nothing to show.
+          const bare = a.find((c) => !c.images.length);
+          if (bare) ctx.addIssue({ code: "custom", message: `Add a front photo for ${bare.name}, or remove that colour.` });
+        }),
     ),
   featured: z.preprocess((v) => v === "on", z.boolean()),
   compareAtPrice: z.preprocess(
@@ -82,7 +95,7 @@ const productSchema = z.object({
 })
   .refine((d) => d.compareAtPrice == null || d.compareAtPrice > d.price, { path: ["compareAtPrice"], message: "Must be higher than the price (or leave empty)." })
   // colors: "" retires the legacy swatch list once colorways are saved.
-  .transform(({ front, back, ...d }) => ({ ...d, images: [front, back].filter(Boolean).join("\n"), colors: "" }));
+  .transform((d) => ({ ...d, images: (d.images.length ? d.images : d.colorways.flatMap((c) => c.images).slice(0, 2)).join("\n"), colors: "" }));
 
 const collectionSchema = z.object({
   name: z.string().trim().min(2, "Name is required.").max(60),

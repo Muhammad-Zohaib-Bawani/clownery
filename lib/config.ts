@@ -1,4 +1,7 @@
 // Single place for brand, currency and shipping settings.
+// Size checkboxes in admin (all ticked for a new product). Sizes already on a product, e.g. "One Size", are added to the list.
+export const SIZE_OPTIONS = ["S", "M", "L", "XL", "XXL"];
+
 export const SITE = {
   name: "Clownery",
   tagline: "Serious clothes for unserious people.",
