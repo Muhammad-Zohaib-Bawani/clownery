@@ -11,18 +11,19 @@ type FieldProps = {
   label: string;
   state: FormState;
   defaultValue?: string | number;
+  value?: string; // controlled (e.g. filled in by an upload); takes over from defaultValue
   hint?: string;
   rows?: number;
   type?: string;
   onChange?: (v: string) => void;
 };
 
-function Field({ name, label, state, defaultValue, hint, rows, type = "text", onChange }: FieldProps) {
+function Field({ name, label, state, defaultValue, value, hint, rows, type = "text", onChange }: FieldProps) {
   const err = state?.errors?.[name];
   const props = {
     id: name,
     name,
-    defaultValue: state?.values?.[name] ?? defaultValue,
+    ...(value !== undefined ? { value } : { defaultValue: state?.values?.[name] ?? defaultValue }),
     className: "input",
     "aria-invalid": !!err,
     "aria-describedby": [hint && `${name}-hint`, err && `${name}-err`].filter(Boolean).join(" ") || undefined,
@@ -58,6 +59,51 @@ function SaveBar({ state, pending, back }: { state: FormState; pending: boolean;
 
 const splitLines = (s: string) => s.split("\n").map((x) => x.trim()).filter(Boolean);
 
+/** Sends picked image(s) to /admin/upload one by one and hands back each stored URL. */
+function UploadButton({ onUploaded, multiple = false, label = "Upload image" }: { onUploaded: (url: string) => void; multiple?: boolean; label?: string }) {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+
+  async function upload(files: File[]) {
+    setBusy(true);
+    setErr("");
+    for (const file of files) {
+      const body = new FormData();
+      body.append("file", file);
+      const res = await fetch("/admin/upload", { method: "POST", body }).catch(() => null);
+      const data: { url?: string; error?: string } | null = await res?.json().catch(() => null);
+      if (!res?.ok || !data?.url) {
+        setErr(data?.error ?? "Upload failed. Check your connection and try again.");
+        break;
+      }
+      onUploaded(data.url);
+    }
+    setBusy(false);
+  }
+
+  return (
+    <div>
+      <label className={`btn-outline h-9 cursor-pointer px-4 text-xs has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ink ${busy ? "pointer-events-none opacity-60" : ""}`}>
+        {busy ? "Uploading…" : label}
+        {/* no name: never posted with the product form */}
+        <input
+          type="file"
+          accept="image/jpeg,image/png,image/webp,image/avif,image/gif"
+          multiple={multiple}
+          disabled={busy}
+          className="sr-only"
+          onChange={(e) => {
+            const files = [...(e.target.files ?? [])];
+            e.target.value = "";
+            if (files.length) upload(files);
+          }}
+        />
+      </label>
+      {err && <p className="error" role="alert">{err}</p>}
+    </div>
+  );
+}
+
 /** Rows of name + swatch + that colour's photos; posted as one JSON field, validated on the server. */
 function ColorwaysEditor({ initial, error }: { initial: Colorway[]; error?: string }) {
   // images kept as raw textarea text while editing, split on save
@@ -92,6 +138,11 @@ function ColorwaysEditor({ initial, error }: { initial: Colorway[]; error?: stri
               <textarea id={`cw-img-${i}`} rows={3} value={c.text} onChange={(e) => set(i, { text: e.target.value })} placeholder={"/images/products/tee-black-front.webp\n/images/products/tee-black-back.webp"} className="input" />
               <p className="mt-1.5 text-xs text-muted">One per line, front first. Shown on the product page when this colour is picked.</p>
             </div>
+            <UploadButton
+              multiple
+              label="Upload images"
+              onUploaded={(url) => setRows((r) => r.map((x, j) => (j === i ? { ...x, text: (x.text.trim() ? x.text.trim() + "\n" : "") + url } : x)))}
+            />
             {splitLines(c.text).length > 0 && (
               <ul className="flex flex-wrap gap-2" aria-label={`${c.name} images`}>
                 {splitLines(c.text).map((src, k) => (
@@ -139,7 +190,8 @@ export function ProductForm({ product, collections }: { product?: Product & { co
             <div className="grid gap-5 sm:grid-cols-2">
               {([["front", "Front image", front, setFront], ["back", "Back image (optional)", back, setBack]] as const).map(([name, label, v, set]) => (
                 <div key={name} className="space-y-3">
-                  <Field name={name} label={label} state={state} defaultValue={v} onChange={set} />
+                  <Field name={name} label={label} state={state} value={v} onChange={set} />
+                  <UploadButton onUploaded={set} />
                   {v && <img src={v} alt="" className="aspect-square w-full max-w-40 rounded-xl bg-card object-contain p-1" />}
                 </div>
               ))}
@@ -251,7 +303,8 @@ export function ArticleForm({ article }: { article?: Article }) {
           <Section title="Details">
             {article && <p className="text-xs text-muted">URL: /journal/{article.slug}</p>}
             <Field name="author" label="Author" state={state} defaultValue={article?.author ?? "The Clownery Team"} />
-            <Field name="coverImage" label="Cover image" state={state} defaultValue={cover} onChange={setCover} />
+            <Field name="coverImage" label="Cover image" state={state} value={cover} onChange={setCover} />
+            <UploadButton onUploaded={setCover} />
             {cover && <img src={cover} alt="" className="aspect-[4/3] w-full rounded-xl bg-bone object-cover" />}
           </Section>
           <Section title="SEO">

@@ -29,6 +29,7 @@ Tests: `npm test` (pricing and slug checks).
 | `DIRECT_URL` | Supabase direct connection (port 5432), used to create tables | none |
 | `ADMIN_PASSWORD` | Password for `/admin` | `clown-admin` (**change before deploying**) |
 | `NEXT_PUBLIC_SITE_URL` | Absolute URL for sitemap, canonical, Open Graph and JSON-LD | `http://localhost:3000` |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Admin image uploads go to Supabase Storage (public bucket `images`, override with `SUPABASE_BUCKET`). Required on Vercel. Unset: uploads are saved to `public/images/uploads` | none |
 
 ## Admin
 
@@ -60,7 +61,7 @@ Go to `/admin` and log in with `ADMIN_PASSWORD`.
 
 ### Images
 
-Placeholders live in `public/images/` (products are 3:4 portrait, 900×1200; hero and banners are wide). Each product has a **Front** image (main shot) and an optional **Back** image (shows on hover), plus per-colour photos shown on the product page when that colour is picked. Upload files to `public/images/products/` and enter their paths in admin. Full `https://` URLs also work. Any format the browser supports is fine (JPG, PNG, WebP, SVG).
+Placeholders live in `public/images/` (products are 3:4 portrait, 900×1200; hero and banners are wide). Each product has a **Front** image (main shot) and an optional **Back** image (shows on hover), plus per-colour photos shown on the product page when that colour is picked. Use the **Upload** buttons in admin (JPG, PNG, WebP, AVIF or GIF, max 4 MB), or type a `/images/...` path or `https://` URL. Full `https://` URLs also work. Any format the browser supports is fine (JPG, PNG, WebP, SVG).
 
 ## Deploy on Vercel
 
