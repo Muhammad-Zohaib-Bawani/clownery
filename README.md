@@ -29,7 +29,7 @@ Tests: `npm test` (pricing and slug checks).
 | `DIRECT_URL` | Supabase direct connection (port 5432), used to create tables | none |
 | `ADMIN_PASSWORD` | Password for `/admin` | `clown-admin` (**change before deploying**) |
 | `NEXT_PUBLIC_SITE_URL` | Absolute URL for sitemap, canonical, Open Graph and JSON-LD | `http://localhost:3000` |
-| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Admin image uploads go to Supabase Storage (public bucket `images`, override with `SUPABASE_BUCKET`). Required on Vercel. Unset: uploads are saved to `public/images/uploads` | none |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Admin image uploads go to Supabase Storage (public bucket `ProductImages`, override with `SUPABASE_BUCKET`). Required on Vercel. Unset: uploads are saved to `public/images/uploads` | none |
 
 ## Admin
 

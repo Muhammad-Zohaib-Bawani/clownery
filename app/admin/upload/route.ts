@@ -23,7 +23,7 @@ export async function POST(req: Request) {
 
   const name = `${Date.now().toString(36)}-${randomBytes(4).toString("hex")}.${ext}`;
   const bytes = Buffer.from(await file.arrayBuffer());
-  const { SUPABASE_URL: base, SUPABASE_SERVICE_ROLE_KEY: key, SUPABASE_BUCKET: bucket = "images" } = process.env;
+  const { SUPABASE_URL: base, SUPABASE_SERVICE_ROLE_KEY: key, SUPABASE_BUCKET: bucket = "ProductImages" } = process.env;
 
   if (base && key) {
     const res = await fetch(`${base}/storage/v1/object/${bucket}/products/${name}`, {
