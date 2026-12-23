@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import "@fontsource/noto-nastaliq-urdu/400.css";
 import "@fontsource/noto-nastaliq-urdu/700.css";
+import "@/lib/print-fonts";
 import { TeeDesigner } from "@/components/tee-designer";
 
 export const metadata: Metadata = {

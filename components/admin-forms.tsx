@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import type { Article, Collection, Product } from "@prisma/client";
-import { saveArticle, saveCollection, saveProduct, type FormState } from "@/app/admin/actions";
+import { saveArticle, saveCollection, savePaymentAccount, saveProduct, type FormState } from "@/app/admin/actions";
 import { colorways as savedColorways, type Colorway } from "@/lib/colorways";
 import { SIZE_OPTIONS } from "@/lib/config";
 
@@ -392,5 +392,41 @@ export function ConfirmButton({ children, message }: { children: React.ReactNode
     <button className="rounded-lg px-3 py-1.5 font-medium text-sale hover:bg-red-50" onClick={(e) => { if (!confirm(message)) e.preventDefault(); }}>
       {children}
     </button>
+  );
+}
+
+/** One online payment method (Easypaisa / Meezan): switch, account title and number. */
+export function PaymentAccountForm({ method, saved }: { method: { id: string; title: string; numberLabel: string }; saved?: { enabled: boolean; accountTitle: string; accountNumber: string } }) {
+  const [state, action, pending] = useActionState(savePaymentAccount, null);
+  // Field ids must be unique when two of these forms share the page.
+  const f = (name: string) => `${method.id}-${name}`;
+  const err = state?.errors ?? {};
+  const v = (k: string, fallback: string) => state?.values?.[k] ?? fallback;
+
+  return (
+    <form action={action} noValidate className={card}>
+      <input type="hidden" name="id" value={method.id} />
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-base font-semibold text-ink">{method.title}</h2>
+        <label className="flex cursor-pointer items-center gap-2 text-sm font-medium">
+          <input type="checkbox" name="enabled" defaultChecked={state?.values ? state.values.enabled === "on" : saved?.enabled} className="h-5 w-5 accent-[#405793]" />
+          Show at checkout
+        </label>
+      </div>
+      <div>
+        <label htmlFor={f("title")} className="label">Account title</label>
+        <input id={f("title")} name="accountTitle" defaultValue={v("accountTitle", saved?.accountTitle ?? "")} maxLength={80} placeholder="Name on the account" className="input" aria-invalid={!!err.accountTitle} />
+        {err.accountTitle && <p className="error">{err.accountTitle}</p>}
+      </div>
+      <div>
+        <label htmlFor={f("number")} className="label">{method.numberLabel}</label>
+        <input id={f("number")} name="accountNumber" defaultValue={v("accountNumber", saved?.accountNumber ?? "")} maxLength={40} className="input font-mono" aria-invalid={!!err.accountNumber} aria-describedby={err.accountNumber ? f("number-err") : undefined} />
+        {err.accountNumber && <p id={f("number-err")} className="error">{err.accountNumber}</p>}
+      </div>
+      <div className="flex items-center gap-3">
+        <button className="btn h-10 px-6 text-sm" disabled={pending}>{pending ? "Saving…" : "Save"}</button>
+        {state?.message && <p role="status" className={`text-sm font-semibold ${state.ok ? "text-emerald-700" : "text-sale"}`}>{state.message}</p>}
+      </div>
+    </form>
   );
 }

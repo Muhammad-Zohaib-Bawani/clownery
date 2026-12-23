@@ -3,6 +3,7 @@ import Image, { type StaticImageData } from "next/image";
 import { cardView, db } from "@/lib/db";
 import { ProductGrid } from "@/components/product-card";
 import { Reviews } from "@/components/reviews";
+import { Community } from "@/components/community";
 import chihuahua from "@/public/images/brand/chihuahua.png";
 import cat from "@/public/images/brand/cat.png";
 import capybara from "@/public/images/brand/capybara.png";
@@ -81,6 +82,9 @@ export default async function Home() {
         </section>
 
         <Reviews />
+
+        {/* Hidden until COMMUNITY.enabled in lib/config.ts */}
+        <Community />
 
         {/* New collection */}
         {fresh.length > 0 && (

@@ -8,7 +8,7 @@ import { logout } from "../actions";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   await requireAdmin();
-  const pending = await db.order.count({ where: { status: "Pending" } });
+  const [pending, reviews] = await Promise.all([db.order.count({ where: { status: "Pending" } }), db.review.count({ where: { approved: false } })]);
   const sub = "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-ink/75 transition-colors hover:bg-bone hover:text-ink";
 
   return (
@@ -21,7 +21,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             </Link>
             <span className="rounded-full bg-bone px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-muted lg:mt-2 lg:inline-block">Admin</span>
           </div>
-          <AdminNav pending={pending} />
+          <AdminNav pending={pending} reviews={reviews} />
           <div className="hidden border-t border-line pt-4 lg:mt-auto lg:block">
             <a href="/" target="_blank" rel="noopener" className={sub}><ExternalIcon className="h-5 w-5" /> View store</a>
             <form action={logout}>

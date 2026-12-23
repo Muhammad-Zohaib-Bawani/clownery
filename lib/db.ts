@@ -1,5 +1,6 @@
 import { PrismaClient, type Product } from "@prisma/client";
 import { colorways } from "./colorways";
+import { PAYMENT_METHODS, type ActivePayment } from "./config";
 
 const g = globalThis as unknown as { prisma?: PrismaClient };
 export const db = g.prisma ?? new PrismaClient();
@@ -32,3 +33,12 @@ export type CardProduct = ReturnType<typeof cardView>;
 /** Collections for store navigation, in admin-set order. */
 export const navCollections = () => db.collection.findMany({ select: { slug: true, name: true }, orderBy: [{ position: "asc" }, { name: "asc" }] });
 export type NavCollection = Awaited<ReturnType<typeof navCollections>>[number];
+
+/** Online payment methods switched on in admin with an account number, in PAYMENT_METHODS order. */
+export async function paymentAccounts(): Promise<ActivePayment[]> {
+  const rows = await db.paymentAccount.findMany({ where: { enabled: true } });
+  return PAYMENT_METHODS.flatMap((m) => {
+    const r = rows.find((x) => x.id === m.id);
+    return r?.accountNumber.trim() ? [{ ...m, accountTitle: r.accountTitle, accountNumber: r.accountNumber }] : [];
+  });
+}

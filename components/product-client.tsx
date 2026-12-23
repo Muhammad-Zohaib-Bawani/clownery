@@ -3,6 +3,7 @@
 import { createContext, useContext, useRef, useState } from "react";
 import { waLink } from "@/lib/config";
 import type { Colorway } from "@/lib/colorways";
+import { CUSTOM_MAX, PRINT_FONTS, customLabel, fontStyle, stripEmoji, type CustomText } from "@/lib/print";
 import { QtyStepper, useCart } from "./cart";
 import { ChevronLeft, ChevronRight, WhatsAppIcon } from "./icons";
 
@@ -91,6 +92,8 @@ export function BuyBox({ product }: { product: { id: string; slug: string; name:
   const { add } = useCart();
   const { color, setColor } = useContext(ColorCtx);
   const [colorError, setColorError] = useState("");
+  const [custom, setCustom] = useState<CustomText | null>(null);
+  const [customError, setCustomError] = useState("");
   const single = product.sizes.length === 1;
   const [size, setSize] = useState(product.sizes[0] ?? "");
   const [qty, setQty] = useState(1);
@@ -104,9 +107,10 @@ export function BuyBox({ product }: { product: { id: string; slug: string; name:
         e.preventDefault();
         if (product.colorways.length && !color) return setColorError("Please pick a colour first.");
         if (!size) return setError("Please pick a size first.");
+        if (custom && !custom.text.trim()) return setCustomError("Type your text, or untick \"Add your own text\".");
         setError("");
         const image = product.colorways.find((c) => c.name === color)?.images[0] || product.image;
-        add({ productId: product.id, slug: product.slug, name: product.name, image, price: product.price, size, color, quantity: qty });
+        add({ productId: product.id, slug: product.slug, name: product.name, image, price: product.price, size, color, custom: custom ? { ...custom, text: custom.text.trim() } : undefined, quantity: qty });
         setAdded(true);
         setTimeout(() => setAdded(false), 1600);
       }}
@@ -147,6 +151,8 @@ export function BuyBox({ product }: { product: { id: string; slug: string; name:
         </fieldset>
       )}
 
+      <CustomTextPicker value={custom} onChange={(c) => { setCustom(c); setCustomError(""); }} error={customError} />
+
       <div className="flex gap-3">
         <QtyStepper value={qty} onChange={(n) => setQty(Math.max(1, Math.min(10, n)))} label="Quantity" large />
         <button className="btn h-14 flex-1 text-base shadow-[0_12px_28px_-12px_rgba(64,87,147,0.8)] active:scale-[0.99]" aria-live="polite">
@@ -154,7 +160,7 @@ export function BuyBox({ product }: { product: { id: string; slug: string; name:
         </button>
       </div>
       <a
-        href={waLink(`Hi Clownery! I want to order ${product.name}${color ? `, colour ${color}` : ""}${size ? `, size ${size}` : ""} × ${qty}.`)}
+        href={waLink(`Hi Clownery! I want to order ${product.name}${color ? `, colour ${color}` : ""}${size ? `, size ${size}` : ""}${custom?.text.trim() ? `, ${customLabel({ ...custom, text: custom.text.trim() })}` : ""} × ${qty}.`)}
         target="_blank"
         rel="noopener"
         className="btn-outline h-12 w-full gap-2"
@@ -162,5 +168,78 @@ export function BuyBox({ product }: { product: { id: string; slug: string; name:
         <WhatsAppIcon className="h-4 w-4 text-[#25d366]" /> Order on WhatsApp
       </a>
     </form>
+  );
+}
+
+/** Optional custom text (name, number, inside joke) printed on the item. Emojis are stripped: they can't be printed. */
+function CustomTextPicker({ value, onChange, error }: { value: CustomText | null; onChange: (c: CustomText | null) => void; error: string }) {
+  const [emojiNote, setEmojiNote] = useState(false);
+  const font = PRINT_FONTS.find((f) => f.id === value?.font) ?? PRINT_FONTS[0];
+  const chip = "chip h-9 px-4";
+
+  return (
+    <fieldset className="rounded-2xl border border-line p-4">
+      <legend className="sr-only">Custom text</legend>
+      <label className="flex cursor-pointer items-start gap-3">
+        <input
+          type="checkbox"
+          checked={!!value}
+          onChange={(e) => onChange(e.target.checked ? { text: "", font: "clownery", side: "front" } : null)}
+          className="mt-0.5 h-5 w-5 accent-[#405793]"
+        />
+        <span>
+          <span className="block text-sm font-semibold text-ink">Add your own text</span>
+          <span className="block text-xs text-muted">Your name, a number or an inside joke, printed on your piece.</span>
+        </span>
+      </label>
+
+      {value && (
+        <div className="mt-4 space-y-4">
+          <div>
+            <label htmlFor="custom-text" className="label">Your text</label>
+            <input
+              id="custom-text"
+              value={value.text}
+              maxLength={CUSTOM_MAX}
+              autoComplete="off"
+              placeholder="e.g. ZOHAIB 10"
+              dir="auto"
+              aria-invalid={!!error}
+              aria-describedby={error ? "custom-error" : undefined}
+              onChange={(e) => {
+                const clean = stripEmoji(e.target.value);
+                setEmojiNote(clean !== e.target.value);
+                onChange({ ...value, text: clean });
+              }}
+              className="input"
+            />
+            {emojiNote && <p className="error" role="alert">Emojis can&apos;t be printed, so we removed them.</p>}
+            {error && <p id="custom-error" className="error" role="alert">{error}</p>}
+            <p className="mt-1.5 flex justify-between text-xs text-muted"><span>One line. No emojis.</span><span aria-live="polite">{value.text.length}/{CUSTOM_MAX}</span></p>
+          </div>
+          <div>
+            <p className="mb-2 text-xs font-semibold text-ink">Font</p>
+            <div className="flex flex-wrap gap-2">
+              {PRINT_FONTS.map((f) => (
+                <button key={f.id} type="button" aria-pressed={value.font === f.id} onClick={() => onChange({ ...value, font: f.id })} className={chip} style={fontStyle(f)}>
+                  {f.label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div>
+            <p className="mb-2 text-xs font-semibold text-ink">Placement</p>
+            <div className="flex gap-2">
+              {(["front", "back"] as const).map((side) => (
+                <button key={side} type="button" aria-pressed={value.side === side} onClick={() => onChange({ ...value, side })} className={`${chip} capitalize`}>{side}</button>
+              ))}
+            </div>
+          </div>
+          <p aria-hidden className="overflow-hidden text-ellipsis whitespace-nowrap rounded-xl bg-navy px-4 py-5 text-center text-2xl text-white" style={fontStyle(font)}>
+            {value.text.trim() || "Your text"}
+          </p>
+        </div>
+      )}
+    </fieldset>
   );
 }

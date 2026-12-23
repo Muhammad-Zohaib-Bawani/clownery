@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { applyPromo, refreshCart } from "@/app/actions";
 import { FREE_SHIPPING_THRESHOLD, MAX_QTY_PER_LINE, formatPrice } from "@/lib/config";
 import { computeTotals } from "@/lib/pricing";
+import { customLabel, type CustomText } from "@/lib/print";
 
 export type CartLine = {
   productId: string;
@@ -15,12 +16,13 @@ export type CartLine = {
   price: number; // display only; the server recomputes from the database
   size: string;
   color?: string; // "" or missing for products without colours (and carts saved before colours existed)
+  custom?: CustomText; // optional custom text printed on the item
   quantity: number;
 };
 
-/** Same product, size and colour = same cart line. */
-const same = (a: CartLine, b: CartLine) => a.productId === b.productId && a.size === b.size && (a.color ?? "") === (b.color ?? "");
-const lineKey = (l: CartLine) => `${l.productId}|${l.size}|${l.color ?? ""}`;
+/** Same product, size, colour and custom text = same cart line. */
+export const lineKey = (l: CartLine) => `${l.productId}|${l.size}|${l.color ?? ""}|${l.custom ? JSON.stringify(l.custom) : ""}`;
+const same = (a: CartLine, b: CartLine) => lineKey(a) === lineKey(b);
 type Promo = { code: string; percent: number } | null;
 
 type CartCtx = {
@@ -246,8 +248,8 @@ export function CartLines({ compact = false }: { compact?: boolean }) {
   );
 }
 
-/** "Black · Size M" (also used for order items) */
-export const variantLabel = (l: { size: string; color?: string }) => [l.color, `Size ${l.size}`].filter(Boolean).join(" · ");
+/** "Black · Size M · Front text: "ALI" (Marker)" */
+export const variantLabel = (l: { size: string; color?: string; custom?: CustomText }) => [l.color, `Size ${l.size}`, l.custom && customLabel(l.custom)].filter(Boolean).join(" · ");
 
 export function QtyStepper({ value, onChange, label, large = false }: { value: number; onChange: (n: number) => void; label: string; large?: boolean }) {
   const b = `${large ? "w-11" : "w-8"} flex items-center justify-center rounded-full text-lg text-ink transition-colors hover:bg-white disabled:opacity-30 disabled:hover:bg-transparent`;

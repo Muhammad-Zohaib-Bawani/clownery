@@ -6,6 +6,7 @@ import { CURRENCY, FREE_SHIPPING_THRESHOLD, SHIPPING_FEE, SITE, formatPrice } fr
 import { cardView, db, productView } from "@/lib/db";
 import { ProductGrid, discount } from "@/components/product-card";
 import { BuyBox, ColorProvider, Gallery } from "@/components/product-client";
+import "@/lib/print-fonts";
 
 type Params = { params: Promise<{ slug: string }> };
 

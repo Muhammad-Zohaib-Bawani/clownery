@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
-import { formatPrice, waLink } from "@/lib/config";
+import { formatPrice, paymentLabel, waLink } from "@/lib/config";
 import { PageHero, panel } from "@/components/page-hero";
 import { StatusPill } from "@/components/admin-ui";
 import { WhatsAppIcon } from "@/components/icons";
@@ -20,7 +20,9 @@ export default async function OrderPage({ params }: { params: Promise<{ number: 
   const steps = [
     ["We call", `We call or message you on ${order.phone} to confirm.`],
     ["We ship", "Packed and handed to the courier in 1 to 2 working days."],
-    ["You pay", `Pay ${formatPrice(order.total)} in cash when the rider arrives.`],
+    order.payment === "COD"
+      ? ["You pay", `Pay ${formatPrice(order.total)} in cash when the rider arrives.`]
+      : ["We check", `We confirm your ${paymentLabel(order.payment)} payment of ${formatPrice(order.total)} before we ship.`],
   ];
 
   return (
@@ -61,7 +63,10 @@ export default async function OrderPage({ params }: { params: Promise<{ number: 
               {order.phone} · {order.email}
               {order.notes && <><br /><span className="text-muted">Notes: {order.notes}</span></>}
             </address>
-            <p className="mt-4 rounded-xl bg-bone px-4 py-3 text-sm font-medium text-ink">Payment: Cash on Delivery</p>
+            <p className="mt-4 rounded-xl bg-bone px-4 py-3 text-sm font-medium text-ink">
+              Payment: {paymentLabel(order.payment)}{order.paymentRef && <span className="text-muted"> · Transaction ID {order.paymentRef}</span>}
+              {order.paymentProof && <span className="block text-xs text-muted">Screenshot received. We&apos;ll confirm your payment before we ship.</span>}
+            </p>
           </section>
         </div>
 
@@ -76,7 +81,7 @@ export default async function OrderPage({ params }: { params: Promise<{ number: 
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="line-clamp-2 font-card text-[15px] font-semibold leading-tight text-navy">{i.name}</p>
-                  <p className="mt-0.5 text-xs text-muted">{[i.color, `Size ${i.size}`].filter(Boolean).join(" · ")}</p>
+                  <p className="mt-0.5 text-xs text-muted">{[i.color, `Size ${i.size}`, i.custom].filter(Boolean).join(" · ")}</p>
                 </div>
                 <p className="shrink-0 font-card font-black text-navy">{formatPrice(i.price * i.quantity)}</p>
               </li>

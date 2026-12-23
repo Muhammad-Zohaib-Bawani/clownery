@@ -59,6 +59,12 @@ export const LogoutIcon = ({ className }: P) => (
 export const PlusIcon = ({ className }: P) => (
   <svg {...base(className)}><path d="M12 5v14M5 12h14" /></svg>
 );
+export const WalletIcon = ({ className }: P) => (
+  <svg {...base(className)}><rect x="3" y="6" width="18" height="13" rx="2.5" /><path d="M3 10h18" /><path d="M16 14.5h2" /></svg>
+);
+export const StarIcon = ({ className }: P) => (
+  <svg {...base(className)}><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9L12 3.5Z" /></svg>
+);
 export const LayersIcon = ({ className }: P) => (
   <svg {...base(className)}><path d="m12 3 9 5-9 5-9-5 9-5Z" /><path d="m3 13 9 5 9-5" /></svg>
 );

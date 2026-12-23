@@ -9,13 +9,16 @@
     "prebuild": "prisma db push",
     "build": "next build",
     "start": "next start",
-    "test": "node --no-warnings lib/pricing.test.ts && node --no-warnings lib/slug.test.ts"
+    "test": "node --no-warnings lib/pricing.test.ts && node --no-warnings lib/slug.test.ts && node --no-warnings lib/print.test.ts"
   },
   "dependencies": {
+    "@fontsource-variable/archivo": "^5.3.1",
     "@fontsource-variable/montserrat": "^5.3.0",
     "@fontsource-variable/unbounded": "^5.3.0",
     "@fontsource-variable/urbanist": "^5.3.0",
+    "@fontsource/bebas-neue": "^5.3.1",
     "@fontsource/noto-nastaliq-urdu": "^5.3.0",
+    "@fontsource/permanent-marker": "^5.3.1",
     "@prisma/client": "6.19.3",
     "next": "16.5.0",
     "nextjs-toploader": "^3.9.17",

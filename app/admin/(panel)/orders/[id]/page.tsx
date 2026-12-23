@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/admin";
-import { ORDER_STATUSES, formatPrice } from "@/lib/config";
+import { ORDER_STATUSES, formatPrice, paymentLabel } from "@/lib/config";
 import { Card, PageHeader, StatusPill } from "@/components/admin-ui";
 import { WhatsAppIcon } from "@/components/icons";
 import { updateOrderStatus } from "../../../actions";
@@ -13,14 +13,16 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
   await requireAdmin();
   const order = await db.order.findUnique({ where: { id: (await params).id }, include: { items: true } });
   if (!order) notFound();
-  const waText = `Assalam o Alaikum ${order.fullName}! Clownery here about order ${order.number} (${formatPrice(order.total)}, Cash on Delivery). Can you confirm your address?`;
+  const cod = order.payment === "COD";
+  const pay = paymentLabel(order.payment);
+  const waText = `Assalam o Alaikum ${order.fullName}! Clownery here about order ${order.number} (${formatPrice(order.total)}, ${pay}). Can you confirm your address?`;
 
   return (
     <>
       <PageHeader
         title={order.number}
         back={{ href: "/admin/orders", label: "All orders" }}
-        sub={<>{order.createdAt.toLocaleString("en-GB")} · Cash on Delivery · <StatusPill status={order.status} /></>}
+        sub={<>{order.createdAt.toLocaleString("en-GB")} · {pay}{order.paymentRef && <> (TID <span className="font-mono font-semibold text-ink">{order.paymentRef}</span>)</>} · <StatusPill status={order.status} /></>}
       >
         <form action={updateOrderStatus} className="flex items-center gap-2">
           <input type="hidden" name="id" value={order.id} />
@@ -55,7 +57,7 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
           <ul className="divide-y divide-line">
             {order.items.map((i) => (
               <li key={i.id} className="flex justify-between gap-3 py-3 text-sm">
-                <span><span className="font-medium text-ink">{i.name}</span><br /><span className="text-muted">{i.color && `${i.color} · `}Size {i.size} · {formatPrice(i.price)} × {i.quantity}</span></span>
+                <span><span className="font-medium text-ink">{i.name}</span><br />{i.custom && <><span className="font-semibold text-brand-dark">{i.custom}</span><br /></>}<span className="text-muted">{i.color && `${i.color} · `}Size {i.size} · {formatPrice(i.price)} × {i.quantity}</span></span>
                 <span className="font-semibold">{formatPrice(i.price * i.quantity)}</span>
               </li>
             ))}
@@ -64,8 +66,20 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
             <div className="flex justify-between"><dt className="text-muted">Subtotal</dt><dd>{formatPrice(order.subtotal)}</dd></div>
             {order.discount > 0 && <div className="flex justify-between"><dt className="text-muted">Discount ({order.promoCode})</dt><dd>−{formatPrice(order.discount)}</dd></div>}
             <div className="flex justify-between"><dt className="text-muted">Shipping</dt><dd>{order.shipping ? formatPrice(order.shipping) : "Free"}</dd></div>
-            <div className="flex justify-between rounded-xl bg-bone px-3 py-2.5 text-base font-bold text-ink"><dt>Collect in cash</dt><dd>{formatPrice(order.total)}</dd></div>
+            <div className="flex justify-between rounded-xl bg-bone px-3 py-2.5 text-base font-bold text-ink"><dt>{cod ? "Collect in cash" : `Paid by ${pay}: check it arrived`}</dt><dd>{formatPrice(order.total)}</dd></div>
           </dl>
+          {!cod && (
+            <div className="mt-4 border-t border-line pt-4">
+              <p className="text-sm font-semibold text-ink">Payment screenshot</p>
+              {order.paymentProof ? (
+                <a href={`/admin/payment-proof/${order.paymentProof}`} target="_blank" rel="noopener" className="mt-2 inline-block" title="Open full size">
+                  <img src={`/admin/payment-proof/${order.paymentProof}`} alt={`Payment screenshot for ${order.number}`} className="max-h-72 rounded-xl bg-bone object-contain ring-1 ring-line" />
+                </a>
+              ) : (
+                <p className="mt-1 text-sm text-sale">No screenshot attached.</p>
+              )}
+            </div>
+          )}
         </Card>
       </div>
     </>

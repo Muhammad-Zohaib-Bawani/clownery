@@ -74,7 +74,9 @@ model Order {
   discount   Int
   shipping   Int
   total      Int
-  payment    String      @default("COD")
+  payment    String      @default("COD") // COD | Easypaisa | Meezan
+  paymentRef String      @default("") // transaction ID entered at checkout for online transfers
+  paymentProof String    @default("") // payment screenshot file name (private storage), view via /admin/payment-proof/[name]
   items      OrderItem[]
   createdAt  DateTime    @default(now())
 }
@@ -88,6 +90,7 @@ model OrderItem {
   name      String
   size      String
   color     String @default("")
+  custom    String @default("") // customer's custom text, e.g. Back text: "ZOHAIB" (Marker)
   price     Int
   quantity  Int
 }
@@ -96,4 +99,26 @@ model Subscriber {
   id        String   @id @default(cuid())
   email     String   @unique
   createdAt DateTime @default(now())
+}
+
+// Written by customers on the home page; shown only after an admin approves it.
+model Review {
+  id        String   @id @default(cuid())
+  name      String
+  city      String   @default("")
+  rating    Int // 1-5
+  text      String
+  approved  Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([approved, createdAt])
+}
+
+// Where customers send online payments. Set in admin (/admin/payments); a method shows at checkout when enabled with a number.
+model PaymentAccount {
+  id            String   @id // "Easypaisa" | "Meezan"
+  enabled       Boolean  @default(false)
+  accountTitle  String   @default("")
+  accountNumber String   @default("") // mobile number, account number or IBAN
+  updatedAt     DateTime @updatedAt
 }

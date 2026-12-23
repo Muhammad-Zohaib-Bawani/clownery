@@ -1,10 +1,11 @@
 "use server";
 
 import { randomInt } from "node:crypto";
-import { db, colorways, csv, lines } from "@/lib/db";
+import { db, colorways, csv, lines, paymentAccounts } from "@/lib/db";
 import { computeTotals } from "@/lib/pricing";
 import { promoPercent } from "@/lib/promos";
-import { cartItemsSchema, checkoutSchema, fieldErrors } from "@/lib/validation";
+import { customLabel } from "@/lib/print";
+import { cartItemsSchema, checkoutSchema, fieldErrors, reviewSchema } from "@/lib/validation";
 
 export async function applyPromo(code: unknown) {
   if (typeof code !== "string" || code.length > 20) return null;
@@ -34,6 +35,10 @@ export async function placeOrder(input: { customer: unknown; items: unknown; pro
   if (!customer.success)
     return { ok: false, message: "Please fix the highlighted fields.", errors: fieldErrors(customer.error) };
 
+  const { payment } = customer.data;
+  if (payment !== "COD" && !(await paymentAccounts()).some((m) => m.id === payment))
+    return { ok: false, message: "That payment method is not available. Please choose another." };
+
   const items = cartItemsSchema.safeParse(input?.items);
   if (!items.success) return { ok: false, message: items.error.issues[0].message };
 
@@ -48,7 +53,7 @@ export async function placeOrder(input: { customer: unknown; items: unknown; pro
     const colors = colorways(p).map((c) => c.name);
     if (colors.length ? !colors.includes(item.color) : item.color)
       return { ok: false, message: `Please pick an available colour for ${p.name} (remove it from your cart and add it again).` };
-    orderLines.push({ productId: p.id, slug: p.slug, name: p.name, size: item.size, color: item.color, price: p.price, quantity: item.quantity });
+    orderLines.push({ productId: p.id, slug: p.slug, name: p.name, size: item.size, color: item.color, custom: item.custom ? customLabel(item.custom) : "", price: p.price, quantity: item.quantity });
   }
 
   const promoCode = typeof input.promoCode === "string" && promoPercent(input.promoCode) ? input.promoCode.trim().toUpperCase() : null;
@@ -56,11 +61,29 @@ export async function placeOrder(input: { customer: unknown; items: unknown; pro
 
   try {
     const order = await db.order.create({
-      data: { ...customer.data, ...totals, promoCode, number: orderNumber(), items: { create: orderLines } },
+      data: { ...customer.data, paymentRef: payment === "COD" ? "" : customer.data.paymentRef, paymentProof: payment === "COD" ? "" : customer.data.paymentProof, ...totals, promoCode, number: orderNumber(), items: { create: orderLines } },
     });
     return { ok: true, number: order.number };
   } catch (e) {
     console.error("placeOrder failed", e);
     return { ok: false, message: "We couldn't place your order. Please try again in a moment." };
   }
+}
+
+export type ReviewState = { ok: boolean; message: string; errors?: Record<string, string>; values?: Record<string, string> } | null;
+
+// ponytail: honeypot only, no rate limit; every review waits for admin approval, so spam never goes live.
+export async function submitReview(_prev: ReviewState, form: FormData): Promise<ReviewState> {
+  const thanks = { ok: true, message: "Thanks! Your review will show here once we've had a look." };
+  if (form.get("website")) return thanks; // hidden field only bots fill in
+  const raw = Object.fromEntries([...form].filter(([k, v]) => typeof v === "string" && !k.startsWith("$"))) as Record<string, string>;
+  const parsed = reviewSchema.safeParse(raw);
+  if (!parsed.success) return { ok: false, message: "Please fix the highlighted fields.", errors: fieldErrors(parsed.error), values: raw };
+  try {
+    await db.review.create({ data: parsed.data });
+  } catch (e) {
+    console.error("submitReview failed", e);
+    return { ok: false, message: "We couldn't save your review. Please try again in a moment.", values: raw };
+  }
+  return thanks;
 }

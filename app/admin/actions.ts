@@ -10,7 +10,7 @@ import { logIn, logOut, requireAdmin } from "@/lib/admin";
 import { ORDER_STATUSES } from "@/lib/config";
 import { fieldErrors } from "@/lib/validation";
 
-export type FormState = { message?: string; errors?: Record<string, string>; values?: Record<string, string> } | null;
+export type FormState = { message?: string; ok?: boolean; errors?: Record<string, string>; values?: Record<string, string> } | null;
 
 export async function login(_prev: FormState, form: FormData): Promise<FormState> {
   if (!process.env.ADMIN_PASSWORD) return { message: "ADMIN_PASSWORD is not set on the server." };
@@ -194,4 +194,38 @@ export async function deleteArticle(form: FormData) {
   await requireAdmin();
   await db.article.deleteMany({ where: { id: String(form.get("id")) } });
   revalidatePath("/", "layout");
+}
+
+/** Approve (show on the home page) or hide a customer review. */
+export async function setReviewApproved(form: FormData) {
+  await requireAdmin();
+  await db.review.updateMany({ where: { id: String(form.get("id")) }, data: { approved: form.get("approved") === "true" } });
+  revalidatePath("/", "layout");
+}
+
+export async function deleteReview(form: FormData) {
+  await requireAdmin();
+  await db.review.deleteMany({ where: { id: String(form.get("id")) } });
+  revalidatePath("/", "layout");
+}
+
+const paymentAccountSchema = z
+  .object({
+    id: z.enum(["Easypaisa", "Meezan"]),
+    enabled: z.preprocess((v) => v === "on", z.boolean()),
+    accountTitle: z.string().trim().max(80, "Keep it under 80 characters.").default(""),
+    accountNumber: z.string().trim().max(40, "Too long.").regex(/^[A-Za-z0-9 -]*$/, "Use letters, digits, spaces or dashes only.").default(""),
+  })
+  .refine((d) => !d.enabled || d.accountNumber.length >= 6, { path: ["accountNumber"], message: "Add the number before switching this on." });
+
+/** Saves where customers send Easypaisa / Meezan payments; checkout shows a method when it is on with a number. */
+export async function savePaymentAccount(_prev: FormState, form: FormData): Promise<FormState> {
+  await requireAdmin();
+  const raw = Object.fromEntries([...form].filter(([k, v]) => typeof v === "string" && !k.startsWith("$"))) as Record<string, string>;
+  const parsed = paymentAccountSchema.safeParse(raw);
+  if (!parsed.success) return { message: "Please fix the errors below.", errors: fieldErrors(parsed.error), values: raw };
+  const { id, ...data } = parsed.data;
+  await db.paymentAccount.upsert({ where: { id }, update: data, create: { id, ...data } });
+  revalidatePath("/checkout");
+  return { message: "Saved.", ok: true };
 }

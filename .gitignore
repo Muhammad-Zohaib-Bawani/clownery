@@ -6,3 +6,6 @@ prisma/dev.db
 prisma/dev.db-journal
 .env.local
 .env
+
+# local payment screenshots (dev only; Supabase private bucket in production)
+.data

@@ -44,13 +44,21 @@ export function formatPrice(amount: number) {
   })}`;
 }
 
-// Customer reviews on the home page. Paste REAL reviews only (e.g. copied from your Google Business profile).
-// While `items` is empty the section shows a "Write a review" prompt instead of cards.
-export const REVIEWS: {
-  writeUrl: string; // e.g. your Google "Write a review" link. Empty = WhatsApp.
-  items: { name: string; role?: string; rating: 1 | 2 | 3 | 4 | 5; text: string }[];
-} = {
-  writeUrl: "",
+// Online payment by manual transfer: the customer sends the total, then adds the transaction ID and a screenshot at checkout.
+// Check it arrived before confirming the order in admin. Account details are set in admin (/admin/payments).
+export type PaymentId = "Easypaisa" | "Meezan";
+export const PAYMENT_METHODS: { id: PaymentId; title: string; hint: string; numberLabel: string }[] = [
+  { id: "Easypaisa", title: "Easypaisa", hint: "Send from the Easypaisa app or any bank app to this Easypaisa number.", numberLabel: "Easypaisa number" },
+  { id: "Meezan", title: "Meezan Bank", hint: "Bank transfer (IBFT) to this account or IBAN.", numberLabel: "Account number / IBAN" },
+];
+/** A method with the account customers pay into (loaded from the database by paymentAccounts()). */
+export type ActivePayment = (typeof PAYMENT_METHODS)[number] & { accountTitle: string; accountNumber: string };
+export const paymentLabel = (id: string) => (id === "COD" ? "Cash on Delivery" : PAYMENT_METHODS.find((m) => m.id === id)?.title ?? id);
+
+// Customer photos with their Clownery tees, shown on the home page. Hidden until `enabled` is true and photos are listed.
+// Put the photos in public/images/community/ (or use full https:// URLs). Only post photos people agreed to share.
+export const COMMUNITY: { enabled: boolean; items: { src: string; name: string; caption?: string }[] } = {
+  enabled: false,
   items: [],
 };
 

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BoxIcon, DocIcon, HomeIcon, LayersIcon, TagIcon } from "./icons";
+import { BoxIcon, DocIcon, HomeIcon, LayersIcon, StarIcon, TagIcon, WalletIcon } from "./icons";
 
 const ITEMS = [
   { href: "/admin", label: "Dashboard", Icon: HomeIcon },
@@ -10,9 +10,12 @@ const ITEMS = [
   { href: "/admin/products", label: "Products", Icon: TagIcon },
   { href: "/admin/collections", label: "Collections", Icon: LayersIcon },
   { href: "/admin/articles", label: "Journal", Icon: DocIcon },
+  { href: "/admin/reviews", label: "Reviews", Icon: StarIcon },
+  { href: "/admin/payments", label: "Payments", Icon: WalletIcon },
 ];
 
-export function AdminNav({ pending }: { pending: number }) {
+/** pending = orders waiting, reviews = reviews waiting for approval (shown as badges). */
+export function AdminNav({ pending, reviews }: { pending: number; reviews: number }) {
   const path = usePathname();
   return (
     <nav aria-label="Admin" className="no-scrollbar flex gap-1 overflow-x-auto lg:flex-col">
@@ -29,11 +32,14 @@ export function AdminNav({ pending }: { pending: number }) {
           >
             <Icon className="h-5 w-5" />
             {label}
-            {label === "Orders" && pending > 0 && (
-              <span className={`ml-auto rounded-full px-2 py-0.5 text-xs font-semibold ${active ? "bg-white/25" : "bg-amber-100 text-amber-900"}`}>
-                {pending}
-              </span>
-            )}
+            {(() => {
+              const n = label === "Orders" ? pending : label === "Reviews" ? reviews : 0;
+              return n > 0 && (
+                <span className={`ml-auto rounded-full px-2 py-0.5 text-xs font-semibold ${active ? "bg-white/25" : "bg-amber-100 text-amber-900"}`}>
+                  {n}
+                </span>
+              );
+            })()}
           </Link>
         );
       })}

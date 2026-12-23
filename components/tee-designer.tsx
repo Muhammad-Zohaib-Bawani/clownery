@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { waLink } from "@/lib/config";
+import { PRINT_FONTS, fontStyle, stripEmoji } from "@/lib/print";
 import { WhatsAppIcon } from "./icons";
 
 const TEES = [
@@ -27,20 +28,25 @@ const TEXT_SIZES = [
   { label: "M", cqw: 6 },
   { label: "L", cqw: 8 },
 ];
+// English fonts: PRINT_FONTS (lib/print.ts). Urdu text always uses the Urdu font.
+const FONTS = PRINT_FONTS;
+const ALIGNS = ["left", "center", "right"] as const;
+const POS = { min: 15, max: 55 }; // text block top edge, % of the shirt image
 const BASE = { front: "/images/brand/blank-tee-front.png", back: "/images/brand/blank-tee-back.png" };
 const MAX = 40;
 const KEY = "clownery-tee-design-v1";
 
 type Side = "front" | "back";
-type Print = { text: string; ink: string; size: number };
+type Print = { text: string; ink: string; size: number; font: number; caps: boolean; italic: boolean; align: (typeof ALIGNS)[number]; y: number };
 type Design = { tee: string; shirtSize: string; front: Print; back: Print };
 
 const DEFAULT: Design = {
   tee: "#f4f4f4",
   shirtSize: SIZES[0],
-  front: { text: "", ink: "#111111", size: 1 },
-  back: { text: "", ink: "#111111", size: 1 },
+  front: { text: "", ink: "#111111", size: 1, font: 0, caps: true, italic: false, align: "center", y: 25 },
+  back: { text: "", ink: "#111111", size: 1, font: 0, caps: true, italic: false, align: "center", y: 25 },
 };
+
 
 const isUrdu = (s: string) => /[؀-ۿݐ-ݿ]/.test(s);
 const nameOf = (list: { name: string; hex: string }[], hex: string) => list.find((c) => c.hex === hex)?.name ?? hex;
@@ -57,11 +63,12 @@ function Shirt({ side, design, className = "" }: { side: Side; design: Design; c
       {p.text && (
         <p
           dir={urdu ? "rtl" : "ltr"}
-          className={`absolute left-1/2 top-[25%] w-[44%] -translate-x-1/2 whitespace-pre-line break-words text-center ${urdu ? "leading-[1.9]" : "uppercase leading-[1.02]"}`}
+          className={`absolute left-1/2 w-[44%] -translate-x-1/2 whitespace-pre-line break-words ${urdu ? "leading-[1.9]" : `leading-[1.02] ${p.caps ? "uppercase" : ""}`} ${p.italic ? "italic" : ""}`}
           style={{
+            top: `${p.y}%`,
+            textAlign: p.align,
             color: p.ink,
-            fontFamily: urdu ? '"Sameer AA", "Noto Nastaliq Urdu", serif' : '"Aqira", "Unbounded Variable", sans-serif',
-            fontWeight: urdu ? 700 : 800,
+            ...(urdu ? { fontFamily: '"Sameer AA", "Noto Nastaliq Urdu", serif', fontWeight: 700 } : fontStyle(FONTS[p.font] ?? FONTS[0])),
             fontSize: `${TEXT_SIZES[p.size].cqw * (urdu ? 0.85 : 1)}cqw`,
             textShadow: "0 0 0.5px rgba(0,0,0,0.15)",
           }}
@@ -92,12 +99,15 @@ export function TeeDesigner() {
   const [side, setSide] = useState<Side>("front");
   const [loaded, setLoaded] = useState(false);
   const [sizeError, setSizeError] = useState(false);
+  const [emojiNote, setEmojiNote] = useState(false);
 
   // Keep the design across visits.
   useEffect(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(KEY) || "null");
-      if (saved?.front && saved?.back) setDesign({ ...DEFAULT, ...saved, shirtSize: saved.shirtSize || DEFAULT.shirtSize });
+      // per-side merge so designs saved before the newer text options still load
+      if (saved?.front && saved?.back)
+        setDesign({ ...DEFAULT, ...saved, shirtSize: saved.shirtSize || DEFAULT.shirtSize, front: { ...DEFAULT.front, ...saved.front }, back: { ...DEFAULT.back, ...saved.back } });
     } catch {}
     setLoaded(true);
   }, []);
@@ -111,7 +121,9 @@ export function TeeDesigner() {
 
   const describe = (s: Side) => {
     const x = design[s];
-    return x.text.trim() ? `"${x.text.trim()}" in ${nameOf(INKS, x.ink)}, size ${TEXT_SIZES[x.size].label}` : "blank";
+    if (!x.text.trim()) return "blank";
+    const style = isUrdu(x.text) ? "Urdu font" : [`${(FONTS[x.font] ?? FONTS[0]).label} font`, x.caps ? "CAPS" : "", x.italic ? "italic" : ""].filter(Boolean).join(" ");
+    return `"${x.text.trim()}" in ${nameOf(INKS, x.ink)}, size ${TEXT_SIZES[x.size].label}, ${style}, ${x.align} aligned`;
   };
   const message = [
     "Hi Clownery! I want to order a custom tee:",
@@ -170,13 +182,18 @@ export function TeeDesigner() {
               rows={2}
               maxLength={MAX}
               value={p.text}
-              onChange={(e) => setPrint({ text: e.target.value.split("\n").slice(0, 3).join("\n") })}
+              onChange={(e) => {
+                const clean = stripEmoji(e.target.value);
+                setEmojiNote(clean !== e.target.value);
+                setPrint({ text: clean.split("\n").slice(0, 3).join("\n") });
+              }}
               placeholder={side === "front" ? "e.g. MAIN TOU CHILL HUN or مزے کرو جاؤ" : "Add text for the back"}
               dir="auto"
               className="input h-auto resize-none bg-white py-3"
             />
+            {emojiNote && <p className="error" role="alert">Emojis can&apos;t be printed, so we removed them.</p>}
             <p className="mt-1.5 flex justify-between text-xs text-muted">
-              <span>English or Urdu. Up to 3 lines.</span>
+              <span>English or Urdu. Up to 3 lines. No emojis.</span>
               <span aria-live="polite">{p.text.length}/{MAX}</span>
             </p>
           </div>
@@ -185,6 +202,41 @@ export function TeeDesigner() {
             <div className="flex flex-wrap gap-2.5">
               {INKS.map((c) => <Swatch key={c.hex} {...c} selected={p.ink === c.hex} onClick={() => setPrint({ ink: c.hex })} />)}
             </div>
+          </div>
+          {!isUrdu(p.text) && (
+            <div>
+              <p className="mb-2 text-xs font-semibold text-ink">Font</p>
+              <div className="flex flex-wrap gap-2">
+                {FONTS.map((f, i) => (
+                  <button key={f.label} type="button" aria-pressed={p.font === i} onClick={() => setPrint({ font: i })} className="chip h-9 px-4" style={fontStyle(f)}>
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          <div className="flex flex-wrap gap-x-6 gap-y-4">
+            {!isUrdu(p.text) && (
+              <div>
+                <p className="mb-2 text-xs font-semibold text-ink">Style</p>
+                <div className="flex gap-2">
+                  <button type="button" aria-pressed={p.caps} onClick={() => setPrint({ caps: !p.caps })} className="chip h-9 px-4">CAPS</button>
+                  <button type="button" aria-pressed={p.italic} onClick={() => setPrint({ italic: !p.italic })} className="chip h-9 px-4 italic">Italic</button>
+                </div>
+              </div>
+            )}
+            <div>
+              <p className="mb-2 text-xs font-semibold text-ink">Align</p>
+              <div className="flex gap-2">
+                {ALIGNS.map((a) => (
+                  <button key={a} type="button" aria-pressed={p.align === a} onClick={() => setPrint({ align: a })} className="chip h-9 px-3 capitalize">{a}</button>
+                ))}
+              </div>
+            </div>
+          </div>
+          <div>
+            <label htmlFor="tee-y" className="mb-2 block text-xs font-semibold text-ink">Position: <span className="font-normal text-muted">{p.y <= 22 ? "high" : p.y >= 45 ? "low" : "middle"}</span></label>
+            <input id="tee-y" type="range" min={POS.min} max={POS.max} value={p.y} onChange={(e) => setPrint({ y: Number(e.target.value) })} className="w-full max-w-xs accent-[#405793]" />
           </div>
           <div>
             <p className="mb-2 text-xs font-semibold text-ink">Text size</p>
