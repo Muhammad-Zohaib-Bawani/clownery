@@ -6,7 +6,8 @@ import { usePathname } from "next/navigation";
 import { applyPromo, refreshCart } from "@/app/actions";
 import { FREE_SHIPPING_THRESHOLD, MAX_QTY_PER_LINE, formatPrice } from "@/lib/config";
 import { computeTotals } from "@/lib/pricing";
-import { customLabel, type CustomText } from "@/lib/print";
+import { customLabel, designLabel, type CustomText, type TeeDesign } from "@/lib/print";
+import { TeeThumb } from "./tee-thumb";
 
 export type CartLine = {
   productId: string;
@@ -17,11 +18,12 @@ export type CartLine = {
   size: string;
   color?: string; // "" or missing for products without colours (and carts saved before colours existed)
   custom?: CustomText; // optional custom text printed on the item
+  design?: TeeDesign; // only on custom tees from /make-your-tee
   quantity: number;
 };
 
-/** Same product, size, colour and custom text = same cart line. */
-export const lineKey = (l: CartLine) => `${l.productId}|${l.size}|${l.color ?? ""}|${l.custom ? JSON.stringify(l.custom) : ""}`;
+/** Same product, size, colour, custom text and design = same cart line. */
+export const lineKey = (l: CartLine) => `${l.productId}|${l.size}|${l.color ?? ""}|${l.custom ? JSON.stringify(l.custom) : ""}|${l.design ? JSON.stringify(l.design) : ""}`;
 const same = (a: CartLine, b: CartLine) => lineKey(a) === lineKey(b);
 type Promo = { code: string; percent: number } | null;
 
@@ -224,13 +226,13 @@ export function CartLines({ compact = false }: { compact?: boolean }) {
     <ul className="space-y-3">
       {lines.map((l) => (
         <li key={lineKey(l)} className="flex gap-4 rounded-2xl p-1">
-          <Link href={`/product/${l.slug}`} className="shrink-0 overflow-hidden rounded-2xl bg-card p-1.5">
-            <img src={l.image} alt="" className={compact ? "h-20 w-20 object-contain" : "h-28 w-28 object-contain"} />
+          <Link href={lineHref(l)} className="shrink-0 overflow-hidden rounded-2xl bg-card p-1.5">
+            {l.design ? <TeeThumb color={l.color} className={compact ? "h-20 w-20" : "h-28 w-28"} /> : <img src={l.image} alt="" className={compact ? "h-20 w-20 object-contain" : "h-28 w-28 object-contain"} />}
           </Link>
           <div className="flex min-w-0 flex-1 flex-col gap-2">
             <div className="flex justify-between gap-2">
               <div className="min-w-0">
-                <Link href={`/product/${l.slug}`} className="line-clamp-2 font-card text-[15px] font-semibold leading-tight text-navy hover:underline">{l.name}</Link>
+                <Link href={lineHref(l)} className="line-clamp-2 font-card text-[15px] font-semibold leading-tight text-navy hover:underline">{l.name}</Link>
                 <p className="mt-0.5 text-xs text-muted">{variantLabel(l)}</p>
               </div>
               <p className="shrink-0 font-card font-black text-navy">{formatPrice(l.price * l.quantity)}</p>
@@ -248,8 +250,10 @@ export function CartLines({ compact = false }: { compact?: boolean }) {
   );
 }
 
+const lineHref = (l: CartLine) => (l.design ? `/${l.slug}` : `/product/${l.slug}`);
+
 /** "Black · Size M · Front text: "ALI" (Marker)" */
-export const variantLabel = (l: { size: string; color?: string; custom?: CustomText }) => [l.color, `Size ${l.size}`, l.custom && customLabel(l.custom)].filter(Boolean).join(" · ");
+export const variantLabel = (l: { size: string; color?: string; custom?: CustomText; design?: TeeDesign }) => [l.color, `Size ${l.size}`, l.custom && customLabel(l.custom), l.design && designLabel(l.design)].filter(Boolean).join(" · ");
 
 export function QtyStepper({ value, onChange, label, large = false }: { value: number; onChange: (n: number) => void; label: string; large?: boolean }) {
   const b = `${large ? "w-11" : "w-8"} flex items-center justify-center rounded-full text-lg text-ink transition-colors hover:bg-white disabled:opacity-30 disabled:hover:bg-transparent`;

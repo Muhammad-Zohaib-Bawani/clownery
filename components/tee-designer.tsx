@@ -1,58 +1,30 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { waLink } from "@/lib/config";
-import { PRINT_FONTS, fontStyle, stripEmoji } from "@/lib/print";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { formatPrice, waLink } from "@/lib/config";
+import { ALIGNS, CUSTOM_TEE, INKS, POS, PRINT_FONTS, TEES, TEE_SIZES, TEE_TEXT_MAX, TEXT_SIZES, describePrint, fontStyle, isUrdu, nameOf, stripEmoji, type TeePrint } from "@/lib/print";
+import { lineKey, useCart, type CartLine } from "./cart";
 import { WhatsAppIcon } from "./icons";
 
-const TEES = [
-  { name: "White", hex: "#f4f4f4" },
-  { name: "Black", hex: "#1a1a1a" },
-  { name: "Sky", hex: "#9fb8f5" },
-  { name: "Olive", hex: "#5b6148" },
-  { name: "Sand", hex: "#d9c7a7" },
-  { name: "Maroon", hex: "#6b1f2a" },
-];
-const INKS = [
-  { name: "White", hex: "#ffffff" },
-  { name: "Black", hex: "#111111" },
-  { name: "Red", hex: "#e23b3b" },
-  { name: "Blue", hex: "#405793" },
-  { name: "Sky", hex: "#9fb8f5" },
-  { name: "Yellow", hex: "#f5c518" },
-  { name: "Sand", hex: "#e9dcc2" },
-];
-const SIZES = ["S", "M", "L", "XL"];
-const TEXT_SIZES = [
-  { label: "S", cqw: 4.2 },
-  { label: "M", cqw: 6 },
-  { label: "L", cqw: 8 },
-];
 // English fonts: PRINT_FONTS (lib/print.ts). Urdu text always uses the Urdu font.
 const FONTS = PRINT_FONTS;
-const ALIGNS = ["left", "center", "right"] as const;
-const POS = { min: 15, max: 55 }; // text block top edge, % of the shirt image
 const BASE = { front: "/images/brand/blank-tee-front.png", back: "/images/brand/blank-tee-back.png" };
-const MAX = 40;
 const KEY = "clownery-tee-design-v1";
 
 type Side = "front" | "back";
-type Print = { text: string; ink: string; size: number; font: number; caps: boolean; italic: boolean; align: (typeof ALIGNS)[number]; y: number };
-type Design = { tee: string; shirtSize: string; front: Print; back: Print };
+type Design = { tee: string; shirtSize: string; front: TeePrint; back: TeePrint };
 
 const DEFAULT: Design = {
   tee: "#f4f4f4",
-  shirtSize: SIZES[0],
+  shirtSize: TEE_SIZES[0],
   front: { text: "", ink: "#111111", size: 1, font: 0, caps: true, italic: false, align: "center", y: 25 },
   back: { text: "", ink: "#111111", size: 1, font: 0, caps: true, italic: false, align: "center", y: 25 },
 };
 
-
-const isUrdu = (s: string) => /[؀-ۿݐ-ݿ]/.test(s);
-const nameOf = (list: { name: string; hex: string }[], hex: string) => list.find((c) => c.hex === hex)?.name ?? hex;
-
-/** Tee photo tinted with CSS: colour masked to the shirt shape, photo multiplied on top for real folds. */
-function Shirt({ side, design, className = "" }: { side: Side; design: Design; className?: string }) {
+/** Tee photo tinted with CSS: colour masked to the shirt shape, photo multiplied on top for real folds. With onMove, the text can be dragged up and down. */
+function Shirt({ side, design, className = "", onMove }: { side: Side; design: Design; className?: string; onMove?: (y: number) => void }) {
+  const drag = useRef<{ from: number; y: number; height: number } | null>(null);
   const p = design[side];
   const urdu = isUrdu(p.text);
   const mask = { maskImage: `url(${BASE[side]})`, WebkitMaskImage: `url(${BASE[side]})` };
@@ -63,7 +35,18 @@ function Shirt({ side, design, className = "" }: { side: Side; design: Design; c
       {p.text && (
         <p
           dir={urdu ? "rtl" : "ltr"}
-          className={`absolute left-1/2 w-[44%] -translate-x-1/2 whitespace-pre-line break-words ${urdu ? "leading-[1.9]" : `leading-[1.02] ${p.caps ? "uppercase" : ""}`} ${p.italic ? "italic" : ""}`}
+          {...(onMove && {
+            onPointerDown: (e: React.PointerEvent<HTMLElement>) => {
+              e.currentTarget.setPointerCapture(e.pointerId);
+              drag.current = { from: e.clientY, y: p.y, height: e.currentTarget.parentElement!.clientHeight };
+            },
+            onPointerMove: (e: React.PointerEvent) => {
+              const d = drag.current;
+              if (d) onMove(Math.round(Math.min(POS.max, Math.max(POS.min, d.y + ((e.clientY - d.from) / d.height) * 100))));
+            },
+            onLostPointerCapture: () => { drag.current = null; }, // finger lifted or gesture cancelled
+          })}
+          className={`${onMove ? "cursor-grab touch-none select-none rounded-lg outline-1 outline-offset-4 outline-dashed outline-transparent before:absolute before:-inset-4 active:cursor-grabbing active:outline-brand" : ""} absolute left-1/2 w-[44%] -translate-x-1/2 whitespace-pre-line break-words ${urdu ? "leading-[1.9]" : `leading-[1.02] ${p.caps ? "uppercase" : ""}`} ${p.italic ? "italic" : ""}`}
           style={{
             top: `${p.y}%`,
             textAlign: p.align,
@@ -95,6 +78,8 @@ function Swatch({ hex, name, selected, onClick }: { hex: string; name: string; s
 }
 
 export function TeeDesigner() {
+  const router = useRouter();
+  const { add, lines, setOpen } = useCart();
   const [design, setDesign] = useState<Design>(DEFAULT);
   const [side, setSide] = useState<Side>("front");
   const [loaded, setLoaded] = useState(false);
@@ -116,14 +101,20 @@ export function TeeDesigner() {
   }, [design, loaded]);
 
   const p = design[side];
-  const setPrint = (patch: Partial<Print>) => setDesign((d) => ({ ...d, [side]: { ...d[side], ...patch } }));
+  const setPrint = (patch: Partial<TeePrint>) => setDesign((d) => ({ ...d, [side]: { ...d[side], ...patch } }));
   const hasText = design.front.text.trim() || design.back.text.trim();
 
-  const describe = (s: Side) => {
-    const x = design[s];
-    if (!x.text.trim()) return "blank";
-    const style = isUrdu(x.text) ? "Urdu font" : [`${(FONTS[x.font] ?? FONTS[0]).label} font`, x.caps ? "CAPS" : "", x.italic ? "italic" : ""].filter(Boolean).join(" ");
-    return `"${x.text.trim()}" in ${nameOf(INKS, x.ink)}, size ${TEXT_SIZES[x.size].label}, ${style}, ${x.align} aligned`;
+  const describe = (s: Side) => describePrint(design[s]);
+  const line: CartLine = {
+    productId: CUSTOM_TEE.id,
+    slug: CUSTOM_TEE.slug,
+    name: CUSTOM_TEE.name,
+    image: CUSTOM_TEE.image,
+    price: CUSTOM_TEE.price,
+    size: design.shirtSize,
+    color: nameOf(TEES, design.tee),
+    design: { front: design.front, back: design.back },
+    quantity: 1,
   };
   const message = [
     "Hi Clownery! I want to order a custom tee:",
@@ -147,8 +138,9 @@ export function TeeDesigner() {
             ))}
           </div>
           <div role="img" aria-label={`Preview of the ${side}: ${describe(side)} on a ${nameOf(TEES, design.tee)} tee`}>
-            <Shirt side={side} design={design} className="relative mx-auto max-w-[520px]" />
+            <Shirt side={side} design={design} className="relative mx-auto max-w-[520px]" onMove={(y) => setPrint({ y })} />
           </div>
+          {p.text && <p className="relative text-center text-xs font-medium text-muted lg:hidden">Hold the text and drag it up or down</p>}
         </div>
         {/* Both sides at a glance */}
         <div className="mt-3 grid grid-cols-2 gap-3">
@@ -180,7 +172,7 @@ export function TeeDesigner() {
             <textarea
               id="tee-text"
               rows={2}
-              maxLength={MAX}
+              maxLength={TEE_TEXT_MAX}
               value={p.text}
               onChange={(e) => {
                 const clean = stripEmoji(e.target.value);
@@ -194,7 +186,7 @@ export function TeeDesigner() {
             {emojiNote && <p className="error" role="alert">Emojis can&apos;t be printed, so we removed them.</p>}
             <p className="mt-1.5 flex justify-between text-xs text-muted">
               <span>English or Urdu. Up to 3 lines. No emojis.</span>
-              <span aria-live="polite">{p.text.length}/{MAX}</span>
+              <span aria-live="polite">{p.text.length}/{TEE_TEXT_MAX}</span>
             </p>
           </div>
           <div>
@@ -234,7 +226,8 @@ export function TeeDesigner() {
               </div>
             </div>
           </div>
-          <div>
+          {/* Phones drag the text on the shirt instead; the slider stays for screen readers. */}
+          <div className="max-lg:sr-only">
             <label htmlFor="tee-y" className="mb-2 block text-xs font-semibold text-ink">Position: <span className="font-normal text-muted">{p.y <= 22 ? "high" : p.y >= 45 ? "low" : "middle"}</span></label>
             <input id="tee-y" type="range" min={POS.min} max={POS.max} value={p.y} onChange={(e) => setPrint({ y: Number(e.target.value) })} className="w-full max-w-xs accent-[#405793]" />
           </div>
@@ -256,7 +249,7 @@ export function TeeDesigner() {
         <section aria-labelledby="size-h">
           <h2 id="size-h" className="mb-3 text-sm font-semibold text-ink">3. Shirt size</h2>
           <div className="flex flex-wrap gap-2">
-            {SIZES.map((s) => (
+            {TEE_SIZES.map((s) => (
               <button
                 key={s}
                 type="button"
@@ -272,6 +265,28 @@ export function TeeDesigner() {
         </section>
 
         <div className="space-y-2">
+          <p className="flex items-baseline justify-between pb-1">
+            <span className="text-sm font-semibold text-ink">Price</span>
+            <span className="font-card text-2xl font-black text-navy">{formatPrice(CUSTOM_TEE.price)}</span>
+          </p>
+          <div className="grid grid-cols-2 gap-2">
+            <button type="button" disabled={!hasText} onClick={() => add(line)} className="btn-outline h-14 px-3 text-base disabled:opacity-50">
+              Add to cart
+            </button>
+            <button
+              type="button"
+              disabled={!hasText}
+              onClick={() => {
+                // Coming back and pressing Checkout again must not double the quantity.
+                if (!lines.some((l) => lineKey(l) === lineKey(line))) add(line);
+                setOpen(false);
+                router.push("/checkout");
+              }}
+              className="btn h-14 px-3 text-base shadow-[0_12px_28px_-12px_rgba(64,87,147,0.8)] disabled:opacity-50"
+            >
+              Checkout
+            </button>
+          </div>
           <a
             href={design.shirtSize && hasText ? waLink(message) : undefined}
             target="_blank"
@@ -282,12 +297,12 @@ export function TeeDesigner() {
               if (!hasText) return e.preventDefault();
               if (!design.shirtSize) { e.preventDefault(); setSizeError(true); }
             }}
-            className={`btn h-14 w-full gap-2 text-base shadow-[0_12px_28px_-12px_rgba(64,87,147,0.8)] ${hasText ? "" : "pointer-events-none opacity-50"}`}
+            className={`btn-outline h-12 w-full gap-2 ${hasText ? "" : "pointer-events-none opacity-50"}`}
           >
-            <WhatsAppIcon className="h-5 w-5" /> Order on WhatsApp
+            <WhatsAppIcon className="h-4 w-4 text-[#25d366]" /> Order on WhatsApp
           </a>
           <p className="text-center text-xs text-muted">
-            {hasText ? "We confirm the price and print preview with you on WhatsApp. Cash on Delivery." : "Add some text to the front or back to order."}
+            {hasText ? "We confirm the print preview with you before printing. Cash on Delivery." : "Add some text to the front or back to order."}
           </p>
         </div>
       </div>

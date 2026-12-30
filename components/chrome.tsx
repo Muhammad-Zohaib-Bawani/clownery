@@ -6,7 +6,7 @@ import guineaPig from "@/public/images/brand/guinea-pig.png";
 import { Logo } from "./header";
 
 const HELP_LINKS = [
-  { href: "/account", label: "Track your order" },
+  { href: "/account", label: "Your orders" },
   { href: "/shipping-returns", label: "Shipping & returns" },
   { href: "/contact", label: "Contact us" },
   { href: "/about", label: "About us" },

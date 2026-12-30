@@ -8,7 +8,7 @@ import { TeeDesigner } from "@/components/tee-designer";
 
 export const metadata: Metadata = {
   title: "Make your own tee",
-  description: "Design your own Clownery tee. Add English or Urdu text to the front and back, pick colours and order on WhatsApp. Cash on Delivery.",
+  description: "Design your own Clownery tee. Add English or Urdu text to the front and back, pick colours and order online. Cash on Delivery.",
   alternates: { canonical: "/make-your-tee" },
 };
 
@@ -39,7 +39,7 @@ export default function MakeYourTee() {
             Make your own tee <span className="align-middle text-[0.6em]" aria-hidden>✍️</span>
           </h1>
           <p className="mx-auto mt-3 max-w-md text-sm text-muted sm:text-base">
-            Your words, front and back, in English or Urdu. Design it here, order on WhatsApp.
+            Your words, front and back, in English or Urdu. Design it here, we print it.
           </p>
         </div>
       </header>

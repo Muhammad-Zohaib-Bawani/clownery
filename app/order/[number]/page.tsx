@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { TeeThumb } from "@/components/tee-thumb";
+import { CUSTOM_TEE } from "@/lib/print";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { formatPrice, paymentLabel, waLink } from "@/lib/config";
@@ -76,7 +78,7 @@ export default async function OrderPage({ params }: { params: Promise<{ number: 
             {order.items.map((i) => (
               <li key={i.id} className="flex items-center gap-4">
                 <div className="relative shrink-0">
-                  {img(i.productId) ? <img src={img(i.productId)} alt="" className="h-16 w-16 rounded-2xl bg-card object-contain p-1" /> : <span className="block h-16 w-16 rounded-2xl bg-card" />}
+                  {i.productId === CUSTOM_TEE.id ? <TeeThumb color={i.color} className="h-16 w-16" /> : img(i.productId) ? <img src={img(i.productId)} alt="" className="h-16 w-16 rounded-2xl bg-card object-contain p-1" /> : <span className="block h-16 w-16 rounded-2xl bg-card" />}
                   <span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-ink px-1 text-[11px] font-semibold text-white">{i.quantity}<span className="sr-only"> ×</span></span>
                 </div>
                 <div className="min-w-0 flex-1">

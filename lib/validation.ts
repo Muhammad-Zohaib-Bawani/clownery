@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { MAX_QTY_PER_LINE, type PaymentId } from "./config";
-import { CUSTOM_MAX, stripEmoji, type PrintFontId } from "./print";
+import { ALIGNS, CUSTOM_MAX, INKS, POS, PRINT_FONTS, TEE_TEXT_MAX, TEXT_SIZES, stripEmoji, type PrintFontId } from "./print";
 
 // Used by the checkout form (client) and placeOrder (server).
 export const checkoutSchema = z.object({
@@ -32,6 +32,18 @@ export const PROOF_NAME = /^[a-z0-9]{6,12}-[0-9a-f]{16}\.(jpg|png|webp)$/;
 export type CheckoutInput = z.input<typeof checkoutSchema>;
 export type CheckoutField = keyof CheckoutInput;
 
+// One printed side of a custom tee; an empty text means that side is blank.
+const teePrintSchema = z.object({
+  text: z.string().trim().max(TEE_TEXT_MAX, `Tee text must be ${TEE_TEXT_MAX} characters or less.`).refine((t) => stripEmoji(t) === t, "Emojis can't be printed. Please remove them from your tee."),
+  ink: z.string().refine((h) => INKS.some((i) => i.hex === h), "Please pick an available text colour for your tee."),
+  size: z.number().int().min(0).max(TEXT_SIZES.length - 1),
+  font: z.number().int().min(0).max(PRINT_FONTS.length - 1),
+  caps: z.boolean(),
+  italic: z.boolean(),
+  align: z.enum(ALIGNS),
+  y: z.number().min(POS.min).max(POS.max),
+});
+
 export const cartItemsSchema = z
   .array(
     z.object({
@@ -44,6 +56,10 @@ export const cartItemsSchema = z
           font: z.enum(["clownery", "marker", "condensed", "clean"] satisfies PrintFontId[]),
           side: z.enum(["front", "back"]),
         })
+        .optional(),
+      design: z
+        .object({ front: teePrintSchema, back: teePrintSchema })
+        .refine((d) => d.front.text || d.back.text, "Add some text to your custom tee.")
         .optional(),
       quantity: z.number().int().min(1).max(MAX_QTY_PER_LINE),
     }),

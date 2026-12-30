@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { placeOrder } from "@/app/actions";
 import { FreeShippingNote, TotalsTable, lineKey, useCart, variantLabel } from "@/components/cart";
+import { rememberOrder } from "@/components/my-orders";
+import { TeeThumb } from "@/components/tee-thumb";
 import { formatPrice, type ActivePayment } from "@/lib/config";
 import { checkoutSchema, fieldErrors, type CheckoutField, type CheckoutInput } from "@/lib/validation";
 
@@ -106,10 +108,11 @@ export function CheckoutForm({ online: ONLINE }: { online: ActivePayment[] }) {
     try {
       const res = await placeOrder({
         customer: values,
-        items: lines.map((l) => ({ productId: l.productId, size: l.size, color: l.color ?? "", custom: l.custom, quantity: l.quantity })),
+        items: lines.map((l) => ({ productId: l.productId, size: l.size, color: l.color ?? "", custom: l.custom, design: l.design, quantity: l.quantity })),
         promoCode: promo?.code,
       });
       if (res.ok) {
+        rememberOrder(res.number);
         clear();
         router.push(`/order/${res.number}`);
         return;
@@ -167,7 +170,7 @@ export function CheckoutForm({ online: ONLINE }: { online: ActivePayment[] }) {
             {lines.map((l) => (
               <li key={lineKey(l)} className="flex items-center gap-4">
                 <div className="relative shrink-0">
-                  <img src={l.image} alt="" className="h-16 w-16 rounded-2xl bg-card object-contain p-1" />
+                  {l.design ? <TeeThumb color={l.color} className="h-16 w-16" /> : <img src={l.image} alt="" className="h-16 w-16 rounded-2xl bg-card object-contain p-1" />}
                   <span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-ink px-1 text-[11px] font-semibold text-white">{l.quantity}<span className="sr-only"> ×</span></span>
                 </div>
                 <div className="min-w-0 flex-1">

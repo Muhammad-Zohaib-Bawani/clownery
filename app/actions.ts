@@ -4,7 +4,7 @@ import { randomInt } from "node:crypto";
 import { db, colorways, csv, lines, paymentAccounts } from "@/lib/db";
 import { computeTotals } from "@/lib/pricing";
 import { promoPercent } from "@/lib/promos";
-import { customLabel } from "@/lib/print";
+import { CUSTOM_TEE, TEES, TEE_SIZES, customLabel, designLabel } from "@/lib/print";
 import { cartItemsSchema, checkoutSchema, fieldErrors, reviewSchema } from "@/lib/validation";
 
 export async function applyPromo(code: unknown) {
@@ -17,9 +17,11 @@ export async function applyPromo(code: unknown) {
 export async function refreshCart(ids: unknown) {
   if (!Array.isArray(ids) || ids.length > 50 || !ids.every((i) => typeof i === "string")) return {};
   const products = await db.product.findMany({ where: { id: { in: ids } } });
-  return Object.fromEntries(
-    products.map((p) => [p.id, { name: p.name, price: p.price, slug: p.slug, image: lines(p.images)[0] ?? "" }]),
-  );
+  const { id, name, price, slug, image } = CUSTOM_TEE;
+  return Object.fromEntries([
+    ...products.map((p) => [p.id, { name: p.name, price: p.price, slug: p.slug, image: lines(p.images)[0] ?? "" }] as const),
+    [id, { name, price, slug, image }] as const,
+  ]);
 }
 
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -47,6 +49,12 @@ export async function placeOrder(input: { customer: unknown; items: unknown; pro
   const byId = new Map(products.map((p) => [p.id, p]));
   const orderLines = [];
   for (const item of items.data) {
+    if (item.productId === CUSTOM_TEE.id) {
+      if (!item.design || !TEE_SIZES.includes(item.size) || !TEES.some((t) => t.name === item.color))
+        return { ok: false, message: "Your custom tee can't be ordered as saved. Please remove it from your cart and design it again." };
+      orderLines.push({ productId: CUSTOM_TEE.id, slug: CUSTOM_TEE.slug, name: CUSTOM_TEE.name, size: item.size, color: item.color, custom: designLabel(item.design), price: CUSTOM_TEE.price, quantity: item.quantity });
+      continue;
+    }
     const p = byId.get(item.productId);
     if (!p) return { ok: false, message: "An item in your cart is no longer available. Please review your cart." };
     if (!csv(p.sizes).includes(item.size)) return { ok: false, message: `Size ${item.size} is not available for ${p.name}.` };
@@ -68,6 +76,17 @@ export async function placeOrder(input: { customer: unknown; items: unknown; pro
     console.error("placeOrder failed", e);
     return { ok: false, message: "We couldn't place your order. Please try again in a moment." };
   }
+}
+
+/** Order list for the account page. The unguessable order number is the key, same as /order/[number]. */
+export async function myOrders(numbers: unknown) {
+  if (!Array.isArray(numbers) || numbers.length > 20 || !numbers.every((n) => typeof n === "string" && n.length <= 20)) return [];
+  const orders = await db.order.findMany({
+    where: { number: { in: numbers } },
+    select: { number: true, status: true, total: true, createdAt: true, items: { select: { quantity: true } } },
+    orderBy: { createdAt: "desc" },
+  });
+  return orders.map(({ items, ...o }) => ({ ...o, count: items.reduce((n, i) => n + i.quantity, 0) }));
 }
 
 export type ReviewState = { ok: boolean; message: string; errors?: Record<string, string>; values?: Record<string, string> } | null;

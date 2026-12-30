@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { waLink } from "@/lib/config";
+import { MyOrders } from "@/components/my-orders";
 import { PageHero, panel } from "@/components/page-hero";
 
-export const metadata: Metadata = { title: "Track your order", robots: { index: false } };
+export const metadata: Metadata = { title: "Your orders", robots: { index: false } };
 
 export default async function Account({ searchParams }: { searchParams: Promise<{ number?: string }> }) {
   const raw = (await searchParams).number;
@@ -14,12 +15,13 @@ export default async function Account({ searchParams }: { searchParams: Promise<
 
   return (
     <div className="pb-4">
-      <PageHero crumbs={[{ label: "Track your order" }]} title="Track your order">
-        <p className="mt-3 max-w-xl text-sm text-muted sm:text-base">Enter the order number from your confirmation page. It starts with CLN-.</p>
+      <PageHero crumbs={[{ label: "Your orders" }]} title="Your orders">
+        <p className="mt-3 max-w-xl text-sm text-muted sm:text-base">Orders placed from this device show here. For any other order, enter its number.</p>
       </PageHero>
-      <div className="mx-auto max-w-[1280px] px-4 pt-6 sm:px-[45px] sm:pt-8">
-        <form action="/account" className={`${panel} mx-auto max-w-xl`}>
-          <label htmlFor="number" className="label">Order number</label>
+      <div className="mx-auto max-w-[calc(36rem+90px)] space-y-5 px-4 pt-6 sm:px-[45px] sm:pt-8">
+        <MyOrders />
+        <form action="/account" className={panel}>
+          <label htmlFor="number" className="label">Track by order number</label>
           <div className="flex flex-col gap-2 sm:flex-row">
             <input id="number" name="number" defaultValue={number} placeholder="CLN-XXXXXXXX" className="input uppercase" required maxLength={20} aria-invalid={!!number} aria-describedby={number ? "number-err" : undefined} />
             <button className="btn shrink-0">Find order</button>

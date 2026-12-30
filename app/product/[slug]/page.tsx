@@ -76,7 +76,7 @@ export default async function ProductPage({ params }: Params) {
       </nav>
 
       {/* One colour is picked for the customer; with several they choose. */}
-      <ColorProvider initial={p.colorways.length === 1 ? p.colorways[0].name : ""}>
+      <ColorProvider initial={p.colorways[0]?.name ?? ""}>
       <div className="grid gap-8 lg:grid-cols-[1.15fr_1fr] lg:gap-14">
         <Gallery images={p.images} colorways={p.colorways} name={p.name} badge={off ? `−${off}%` : undefined} />
 

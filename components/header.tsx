@@ -58,7 +58,7 @@ export function Header({ collections }: { collections: NavCollection[] }) {
             {SALE.enabled && <li><Link href={SALE.href} className="block rounded-xl px-4 py-2.5 text-sm font-semibold text-sale transition-colors hover:bg-white">Sale</Link></li>}
             <li><Link href="/make-your-tee" className="block rounded-xl px-4 py-2.5 text-sm font-semibold text-brand-dark transition-colors hover:bg-white">Make your own tee ✍️</Link></li>
             <li><Link href="/journal" className="block rounded-xl px-4 py-2.5 text-sm transition-colors hover:bg-white">Journal</Link></li>
-            <li><Link href="/account" className="block rounded-xl px-4 py-2.5 text-sm transition-colors hover:bg-white">Track your order</Link></li>
+            <li><Link href="/account" className="block rounded-xl px-4 py-2.5 text-sm transition-colors hover:bg-white">Your orders</Link></li>
           </ul>
         </div>
 
@@ -72,7 +72,7 @@ export function Header({ collections }: { collections: NavCollection[] }) {
           <button type="button" className={icon} onClick={() => setSearch((v) => !v)} aria-label="Search products" aria-expanded={search} aria-controls="site-search">
             {search ? <CloseIcon className="h-6 w-6" /> : <SearchIcon className="h-6 w-6" />}
           </button>
-          <Link href="/account" className={`${icon} max-md:hidden`} aria-label="Track your order">
+          <Link href="/account" className={`${icon} max-md:hidden`} aria-label="Your orders">
             <UserIcon className="h-6 w-6" />
           </Link>
           <a href={waLink()} target="_blank" rel="noopener" aria-label="Chat on WhatsApp" className="shrink-0 rounded-full">
